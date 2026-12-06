@@ -124,7 +124,7 @@ Los pasos en negrita son **entregas que otro espera** (sección 9.3 del maestro)
 | Daniel 5 y Daniel 6 | Daniel | `x3dh.py` y `fingerprint.py` | Las pruebas de la sesión (Juan 9) |
 | Daniel 8 | Daniel | `session.py` | El espejo y la comparación (Juan 10 y Juan 11) |
 | Daniel 9 | Daniel | `mitm.py` | `test_mitm.py` (Juan 12) |
-| Santiago 4 a Santiago 16 | Santiago | `protocol.py`, `server.py`, `client.py`, `attacker.py` y el panel; todo salvo el atacante ya está en `main` (sección 9.6 del maestro) | Sus pruebas (Juan 13 a Juan 15) |
+| Santiago 4 a Santiago 16 | Santiago | `protocol.py`, `server.py`, `client.py`, `attacker.py` y el panel; todo ya está en `main`, el atacante probado con sustitutos de tu espejo y tu comparación (sección 9.6 del maestro) | Sus pruebas (Juan 13 a Juan 15) |
 
 Hasta que llegue el paso Daniel 3 puedes escribir `envelope.py` contra el contrato de las primitivas; si te urge correrlo antes, usa la rama de Daniel.
 

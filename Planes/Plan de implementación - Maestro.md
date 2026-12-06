@@ -1243,7 +1243,7 @@ Las entregas que otro espera. Quien entrega avisa en el grupo cuando su trabajo 
 
 ### 9.6 Lo que ya está en `main`
 
-Santiago adelantó sus pasos contra el contrato y los probó con sustitutos de los módulos de Daniel que no están en el repositorio. Al compartirlo, el 6 de diciembre de 2026, `main` tiene esto:
+Santiago adelantó sus pasos contra el contrato y los probó con sustitutos de los módulos de Daniel y de Juan que no están en el repositorio. Al compartirlo, el 6 de diciembre de 2026, `main` tiene esto:
 
 | Paso | Qué hay en `main` | Lo que falta para cerrarlo |
 |---|---|---|
@@ -1252,14 +1252,15 @@ Santiago adelantó sus pasos contra el contrato y los probó con sustitutos de l
 | Santiago 5 a Santiago 7 | `fake_session.py` y `server.py` completo, salvo `swap-bundle` | `encoding.py` y `keys.py` (Daniel 3 y Daniel 4) |
 | Santiago 8 a Santiago 10 | `client.py` completo con `FakeSession`: estado, reglas R1 a R3, consola y `/safety` | `keys.py` y `fingerprint.py` (Daniel 4 y Daniel 6) |
 | Santiago 11 y Santiago 12 | `dashboard.py` completo y el panel 1 | Revisar `session.py` y `mitm.py` (Daniel 8 y Daniel 9) |
-| Santiago 15, parte del panel | Los paneles 2 y 5 | `attacker.py` sigue en `raise NotImplementedError` hasta el espejo y la comparación (Juan 10 y Juan 11) |
+| Santiago 14 | `attacker.py`: `attack()` y la tabla de consola | El espejo (Juan 10) y la sesión real (Santiago 13) |
+| Santiago 15 | Los paneles 2 y 5; en `attacker.py`, `follow`, `attack_log.jsonl` y la comparación | La comparación (Juan 11) y `test_attacker.py` (Juan 15) |
 | Santiago 16 | `--evil swap-bundle` en `server.py` y el panel 6 | `mitm.py` y la sesión real (Daniel 8 y Daniel 9), `test_server.py` (Juan 13) y Wireshark en la red |
 
-Faltan enteros Santiago 13, 14, 17 y 18. Para Daniel y Juan, esto significa:
+Faltan enteros Santiago 13, 17 y 18. Para Daniel y Juan, esto significa:
 
-- **Hasta que lleguen los módulos de Daniel, el código de Santiago no se puede importar ni correr**: `protocol.py` importa `errors`; `fake_session.py`, `server.py` y `client.py` además `encoding` y `keys`; `client.py` también `fingerprint`; y `server.py` importa `session` y `mitm` solo con `--evil swap-bundle`. `install.ps1` funciona igual, porque todavía no hay pruebas.
+- **Hasta que lleguen los módulos de Daniel y de Juan, el código de Santiago no se puede importar ni correr**: `protocol.py` importa `errors`; `fake_session.py`, `server.py` y `client.py` además `encoding` y `keys`; `client.py` también `fingerprint`; `attacker.py`, `encoding` y `session` de Daniel y `envelope` y `mirror` de Juan, y `baselines` solo con `--comparison`; y `server.py` importa `session` y `mitm` solo con `--evil swap-bundle`. `install.ps1` funciona igual, porque todavía no hay pruebas.
 - **Ese código ya usa los nombres del contrato tal cual** (secciones 5.1, 5.3, 5.6, 5.7 y 5.12): cambiar una firma de esas secciones obliga a cambiar también el código de Santiago.
-- **Lo que el contrato no fijaba, Santiago lo decidió y lo escribió en su plan**, en las secciones 8 (Eve), 9 (clientes) y 11 (panel), bajo «Criterios fijados en el paso Santiago N». Las pruebas de Juan (Juan 13 a Juan 15) los comprueban; si una prueba pide otra cosa, se habla antes de cambiar el código o la prueba.
+- **Lo que el contrato no fijaba, Santiago lo decidió y lo escribió en su plan**, en las secciones 8 (Eve), 9 (clientes), 10 (atacante) y 11 (panel), bajo «Criterios fijados en el paso Santiago N». Las pruebas de Juan (Juan 13 a Juan 15) los comprueban; si una prueba pide otra cosa, se habla antes de cambiar el código o la prueba.
 - **En la sesión de contrato (Común 1) se confirman los puntos que el código ya usa**: `victim` en `RelayServer` y `source` en los eventos del panel (sección 5.17), el vaciado de `seen_msg_ids` con una Eve nueva (sección 5.15) y `PreKeyStore()` sin argumentos (sección 5.3).
 
 ## 10. Informe y presentación

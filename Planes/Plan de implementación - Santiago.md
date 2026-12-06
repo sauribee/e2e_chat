@@ -478,6 +478,25 @@ python -m e2echat.attacker --state robado/bob.json --log logs/server_log.jsonl -
 
 **La tabla de consola**: `msg_id`, de quién, legible o no, el motivo en español (los textos de la sección 11) y el texto leído. Con el guion tiene que dar exactamente los `reason` de la tabla de la sección 7 del plan de Juan.
 
+**Criterios fijados en el paso Santiago 14** (adelantado contra el contrato, con sustitutos del espejo y de la sesión):
+
+- La conversación son los `stored` entre `--victim` y `--peer`, en cualquier sentido; los demás se ignoran. Las etiquetas cuentan todos los mensajes de la conversación, la misma regla del panel.
+- El estado robado se comprueba al cargarlo: `version` $1$, `user` igual a `--victim`, una sesión con `--peer` y la lista `seen_msg_ids`. Si falta algo, `ValueError` con el problema en español.
+- Eve no valida el encabezado. Un `stored` cuyo encabezado o texto cifrado no se decodifica no va al espejo: el atacante avisa en la terminal y no escribe `attempt`, pero el mensaje sigue contando para las etiquetas. El panel ya lo muestra como «encabezado ilegible».
+- El texto leído se decodifica en UTF-8 con `errors="replace"`, como en el cliente.
+- Una Eve por registro, como asegura la sección 17 al apartar `logs`. Con una sola Eve, el orden del archivo es el de `msg_id`, también con `--shuffle`, porque Eve escribe cada `stored` en cuanto le da el número; el atacante sigue el archivo. Si un `msg_id` de la conversación no crece, Eve se reinició sobre el mismo registro: `ValueError`.
+- Sin `--follow`, la terminal muestra el momento del robo («Estado robado de bob: había procesado hasta el mensaje 8.») y la tabla: `#`, `de`, `resultado` escrito, `motivo` con los textos de la sección 11 (los mismos del panel; un motivo fuera del contrato sale tal cual) y el texto leído entre comillas.
+- La línea de órdenes dice en español, por la salida de error y con código $1$, lo que impide arrancar o seguir: un estado, un registro o un guion que no existen, y los `ValueError` de arriba.
+
+**Criterios fijados en el paso Santiago 15** (la parte del atacante, adelantada con un sustituto de la comparación):
+
+- `baselines` se importa solo con `--comparison`, así que Santiago 14 se cierra con el espejo (Juan 10) sin esperar la comparación (Juan 11). Con `--comparison` y sin `baselines.py`, la línea de órdenes lo dice y sale con código $1$.
+- El `victim` y el `peer` del guion tienen que ser los de `--victim` y `--peer`, o sus etiquetas no casarían con el registro: si no, `ValueError` y no se escribe nada.
+- Los dos `baseline` de una etiqueta, `static` y después `symmetric`, van justo después de su `attempt`. Pasado el mensaje $14$ no hay etiqueta ni `baseline`. Un mensaje sin `attempt`, por su encabezado, conserva sus `baseline`.
+- `--out` y `--comparison` solo van con `--follow`: sin él, el atacante solo imprime.
+- Un registro de Eve que no existe es un error al arrancar también con `--follow` (el atacante arranca después del robo, con Eve ya corriendo), y no se escribe nada. `attack_log.jsonl` se abre para añadir: un atacante reiniciado vuelve a escribir `state_loaded` y sus `attempt`, y el panel los reemplaza sin duplicar.
+- Con `--follow`, la terminal dice primero los dos registros, el guion y «Ctrl+C para detenerlo.»; después, el momento del robo, la tabla y una fila por mensaje en cuanto llega; con Ctrl+C, «El atacante se detiene.». El registro de Eve se lee cada $0.2$ s, solo en líneas completas.
+
 ## 11. `dashboard.py` y la página del panel
 
 La interfaz web de Eve. El diseño, la regla que lo hace honesto y los seis paneles están en la sección 6.10 del maestro; las firmas, en su sección 5.17. Biblioteca estándar en Python y JavaScript sin *frameworks*.
