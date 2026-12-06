@@ -33,7 +33,8 @@ body {
   line-height: 1.35;
 }
 
-/* The timeline takes the left; the theft and the comparison go on the right. */
+/* The timeline takes the left; the right column shows one view at a time: the bundle
+   (panel 4), the theft with the comparison (panels 2 and 5) or the chains (panel 3). */
 .grid {
   flex: 1;
   min-height: 0;
@@ -49,6 +50,49 @@ body {
     "timeline comparison";
 }
 
+.grid.view-bundle {
+  grid-template-areas:
+    "timeline bundle"
+    "timeline bundle";
+}
+
+.grid.view-chains {
+  grid-template-areas:
+    "timeline chains"
+    "timeline chains";
+}
+
+/* A panel outside the view leaves the grid. */
+.grid:not(.view-theft) #panel-theft,
+.grid:not(.view-theft) #panel-comparison,
+.grid:not(.view-chains) #panel-chains,
+.grid:not(.view-bundle) #panel-bundle {
+  display: none;
+}
+
+#views {
+  display: flex;
+  gap: 8px;
+}
+
+#views button {
+  padding: 0 10px;
+  border: 2px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+/* The view shown is a filled button, not a color alone. */
+#views button[aria-pressed="true"] {
+  border-color: var(--text);
+  background: var(--text);
+  color: #ffffff;
+  font-weight: 700;
+}
+
 #panel-timeline {
   grid-area: timeline;
 }
@@ -61,19 +105,28 @@ body {
   grid-area: comparison;
 }
 
+#panel-chains {
+  grid-area: chains;
+}
+
+#panel-bundle {
+  grid-area: bundle;
+}
+
 #panel-mitm {
   grid-area: mitm;
 }
 
-/* The intermediary scene: panel 6 takes the whole right column. */
+/* The intermediary scene: panel 6 takes the whole right column, whatever the view, and
+   the buttons go away. It comes after the views so that it wins over them. */
 .grid.scene-mitm {
   grid-template-areas:
     "timeline mitm"
     "timeline mitm";
 }
 
-.grid.scene-mitm #panel-theft,
-.grid.scene-mitm #panel-comparison {
+.grid.scene-mitm > :not(#panel-timeline):not(#panel-mitm),
+.grid.scene-mitm ~ footer #views {
   display: none;
 }
 
@@ -276,6 +329,140 @@ body {
   margin-bottom: 6px;
 }
 
+/* Panel 3, the chains: one row per ratchet key, the root keys down the left. */
+
+#chains-before {
+  margin: 0 0 8px;
+}
+
+.chain-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.chain-who {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: 78px;
+  flex: none;
+}
+
+/* Full and empty differ in fill, not in color alone: full is dark with white text. */
+.box {
+  min-width: 46px;
+  padding: 1px 6px;
+  border: 3px solid var(--key, var(--muted));
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--muted);
+  text-align: center;
+}
+
+.box.full {
+  background: var(--text);
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.box.next {
+  border-style: dotted;
+  border-color: var(--text);
+  color: var(--text);
+}
+
+.root {
+  position: relative;
+  border-color: var(--muted);
+}
+
+/* The root chain runs down: a line and an arrowhead into each root but the first. */
+.chain-row + .chain-row .root::before {
+  content: "";
+  position: absolute;
+  left: calc(50% - 1px);
+  top: -11px;
+  height: 8px;
+  border-left: 2px solid var(--muted);
+}
+
+.chain-row + .chain-row .root::after {
+  content: "";
+  position: absolute;
+  left: calc(50% - 5px);
+  top: -6px;
+  border: 5px solid transparent;
+  border-top-color: var(--muted);
+  border-bottom-width: 0;
+}
+
+.arrow {
+  color: var(--muted);
+}
+
+/* Where the new Diffie-Hellman cuts the chain: the root arrow below it is not drawn. */
+.chain-cut {
+  margin: 0 0 8px;
+  padding-top: 2px;
+  border-top: 3px dashed var(--alert);
+  color: var(--alert);
+  font-weight: 700;
+}
+
+/* Panel 4, the bundle: what was published, the counter and the four Diffie-Hellman. */
+
+#bundle-empty {
+  margin: 0;
+}
+
+.bundle-block {
+  margin: 0 0 10px;
+}
+
+.bundle-block h3 {
+  margin: 0 0 2px;
+  font-size: 18px;
+}
+
+/* The lines with key names go at 20 px so that their subscripts, at 18 px, still look
+   like subscripts. */
+.bundle-lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 20px;
+}
+
+sub {
+  font-size: 18px;
+  line-height: 0;
+}
+
+.pub {
+  font-family: Consolas, "Courier New", monospace;
+}
+
+.prekeys-left {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.prekeys-left .count {
+  font-size: 40px;
+}
+
+.eve-sees {
+  margin: 4px 0 0;
+  padding: 4px 10px;
+  border: 3px solid var(--text);
+  border-radius: 8px;
+  font-weight: 700;
+}
+
 /* Panel 5, the comparison: one column per label, the theft as a thick line. */
 
 #comparison-empty {
@@ -345,9 +532,16 @@ body {
   overflow-wrap: anywhere;
 }
 
-#status {
-  padding: 6px 14px;
+footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 4px 14px;
   border-top: 1px solid var(--line);
+}
+
+#status {
   color: var(--muted);
 }
 

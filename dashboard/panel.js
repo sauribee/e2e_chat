@@ -48,25 +48,35 @@ function plural(n, one, many) {
   return `${n} ${n === 1 ? one : many}`;
 }
 
+// The bytes of a base64 string, or null if it is not one.
+function fromBase64(b64) {
+  if (typeof b64 !== "string") {
+    return null;
+  }
+  try {
+    return Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+  } catch (error) {
+    return null;
+  }
+}
+
+function toHex(bytes) {
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 // Parse the 40-byte ratchet header: dh (32 bytes), pn and n (4 bytes each, big endian).
 // Eve checks the base64 of the ciphertext but not the header, so a broken header gives
 // {problem} instead of throwing.
 function parseHeader(b64) {
-  let bytes;
-  try {
-    if (typeof b64 !== "string") {
-      throw new TypeError("not a string");
-    }
-    bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-  } catch (error) {
+  const bytes = fromBase64(b64);
+  if (bytes === null) {
     return { problem: "encabezado ilegible" };
   }
   if (bytes.length !== HEADER_LEN) {
     return { problem: `encabezado de ${plural(bytes.length, "byte", "bytes")}` };
   }
   const view = new DataView(bytes.buffer);
-  const dh = Array.from(bytes.slice(0, 32), (b) => b.toString(16).padStart(2, "0")).join("");
-  return { dh, pn: view.getUint32(32), n: view.getUint32(36) };
+  return { dh: toHex(bytes.slice(0, 32)), pn: view.getUint32(32), n: view.getUint32(36) };
 }
 
 // The first time a ratchet key appears it takes the next color: each change of color
@@ -148,7 +158,7 @@ function isAtBottom(element) {
   return element.scrollHeight - element.scrollTop - element.clientHeight < 4;
 }
 
-function addCard(event, label) {
+function addCard(event, label, header) {
   const card = document.createElement("article");
   card.className = "card";
   card.dataset.msgId = event.msg_id;
@@ -170,7 +180,6 @@ function addCard(event, label) {
 
   const bottom = document.createElement("div");
   bottom.className = "card-line";
-  const header = parseHeader(event.header);
   if (header.problem) {
     bottom.append(span("problem", header.problem));
   } else {
@@ -281,6 +290,327 @@ function resetTheft() {
   document.getElementById("theft-loaded").hidden = true;
   document.getElementById("lost-thread").hidden = true;
   document.getElementById("reasons").replaceChildren();
+}
+
+// ---------------------------------------------------------------- panel 3, the chains
+
+// Before the stolen state Eve has no key at all: every box is drawn empty.
+const chains = { loaded: false };
+
+// The reasons with which Eve holds a chain key and not a single message key: from that
+// key on she derives every key of the chain, the next one included.
+const CHAIN_REASONS = ["sending_chain", "receiving_chain", "stolen_ratchet_key"];
+
+// The root of a row stands for the root step that started its chain. It is full when
+// Eve knows the chain from its first key: she did the Diffie-Hellman herself with the
+// stolen ratchet key, or the chain she stole had not used any key yet (its message with
+// n = 0 is readable through the chain). Otherwise the first keys were deleted before
+// the theft and Eve cannot go back to them.
+function rootKnown(entries) {
+  return entries.some(
+    (entry) =>
+      entry.reason === "stolen_ratchet_key" ||
+      (entry.n === 0 && (entry.reason === "sending_chain" || entry.reason === "receiving_chain")),
+  );
+}
+
+function chainBox(text, classes, title) {
+  const box = span(`box ${classes}`.trim(), text);
+  if (title) {
+    box.title = title;
+  }
+  return box;
+}
+
+function chainRow(who, root) {
+  const row = document.createElement("div");
+  row.className = "chain-row";
+  row.append(who, root);
+  return row;
+}
+
+// One row per ratchet key, in the order of panel 1's colors: who sent with it, the root,
+// then one box per message in n order. A message with a broken header has no key and no
+// box. The cut line goes before the first chain that Eve can no longer follow.
+function drawChains() {
+  const rows = new Map(Array.from(timeline.keys.keys(), (dh) => [dh, []]));
+  for (const entry of timeline.cards.values()) {
+    if (entry.dh !== undefined) {
+      rows.get(entry.dh).push(entry);
+    }
+  }
+
+  const sk = chainBox("SK", "root", "SK sale de X3DH: Eve nunca la conoce");
+  const container = document.getElementById("chain-rows");
+  container.replaceChildren(chainRow(span("chain-who", "X3DH"), sk));
+  let cut = false;
+  for (const [dh, entries] of rows) {
+    if (!entries.length) {
+      continue;
+    }
+    entries.sort((a, b) => a.n - b.n || a.msgId - b.msgId);
+    if (!cut && chains.loaded && entries.some((entry) => entry.reason === "new_ratchet_key")) {
+      cut = true;
+      const line = document.createElement("p");
+      line.className = "chain-cut";
+      line.textContent = "Diffie-Hellman nuevo: Eve pierde la cadena";
+      container.append(line);
+    }
+
+    const who = span("chain-who", displayName(entries[0].from));
+    who.prepend(span("swatch", ""));
+    who.title = `clave de trinquete ${dh.slice(0, 8)}`;
+    const root = chainBox("RK", chains.loaded && rootKnown(entries) ? "root full" : "root");
+    const row = chainRow(who, root);
+    row.style.setProperty("--key", keyColor(dh));
+    for (const entry of entries) {
+      const full = chains.loaded && entry.readable === true;
+      const name = entry.label || `#${entry.msgId}`;
+      row.append(span("arrow", "→"), chainBox(name, full ? "full" : "", `n ${entry.n}`));
+    }
+    const last = entries[entries.length - 1];
+    if (chains.loaded && CHAIN_REASONS.includes(last.reason)) {
+      const next = chainBox("siguiente", "next", "la clave siguiente: Eve ya puede derivarla");
+      row.append(span("arrow", "→"), next);
+    }
+    container.append(row);
+  }
+  document.getElementById("chains-before").hidden = chains.loaded;
+}
+
+function resetChains() {
+  chains.loaded = false;
+  drawChains();
+}
+
+// ---------------------------------------------------------------- panel 4, the bundle
+
+const bundle = {
+  owner: null, // the user of the first real bundle Eve served: the panel shows theirs
+  published: new Map(), // user -> {identity, signed, count, time} of their last registered
+  left: new Map(), // user -> one-time prekeys left, from registered and bundle_served
+  requests: new Map(), // user -> [{by, time, prekeyId}] since their last registered
+  initials: new Map(), // user -> the first stored to them with an initial since then
+};
+
+// A public key in base64 as its first 8 hex digits, without the 0x05 type byte of
+// Encode(PK) (section 5.2 of the master plan).
+function shortKey(b64) {
+  let bytes = fromBase64(b64);
+  if (bytes === null || bytes.length === 0) {
+    return "?";
+  }
+  if (bytes.length === 33 && bytes[0] === 0x05) {
+    bytes = bytes.slice(1);
+  }
+  return toHex(bytes.slice(0, 4));
+}
+
+// A key name with its subscript, such as IK with B: written as HTML, never as markup
+// taken from the logs.
+function sym(base, sub) {
+  const element = document.createElement("span");
+  const subscript = document.createElement("sub");
+  subscript.textContent = sub;
+  element.append(base, subscript);
+  return element;
+}
+
+// A key name followed by its number, if it has one, and by what Eve sees of it.
+function pub(base, sub, shown, id = null) {
+  const element = sym(base, sub);
+  element.append(id === null ? " " : ` #${id} `, span("pub", shown));
+  return element;
+}
+
+// SK = KDF(DH1 || ... || DHk), with the k Diffie-Hellman of the initial.
+function skLine(k) {
+  const parts = ["SK = KDF("];
+  for (let i = 1; i <= k; i += 1) {
+    parts.push(...(i > 1 ? [" ‖ "] : []), sym("DH", String(i)));
+  }
+  return listItem(...parts, ")");
+}
+
+function listItem(...parts) {
+  const item = document.createElement("li");
+  item.append(...parts);
+  return item;
+}
+
+function block(title, ...children) {
+  const element = document.createElement("div");
+  element.className = "bundle-block";
+  const heading = document.createElement("h3");
+  heading.append(...[].concat(title));
+  element.append(heading, ...children);
+  return element;
+}
+
+function lines(...items) {
+  const list = document.createElement("ul");
+  list.className = "bundle-lines";
+  list.append(...items);
+  return list;
+}
+
+// Until a real bundle is served, the panel shows the script's victim, or else the first
+// user that registered.
+function bundleOwner() {
+  if (bundle.owner !== null) {
+    return bundle.owner;
+  }
+  if (script && bundle.published.has(script.victim)) {
+    return script.victim;
+  }
+  const first = bundle.published.keys().next();
+  return first.done ? null : first.value;
+}
+
+// The four Diffie-Hellman of X3DH, with the public keys that Eve sees: the requester's
+// from the initial of the first message, the owner's from what they published. The
+// one-time prekey goes by number, since registered only counts them.
+function x3dhLines(owner, published, initial) {
+  const a = displayName(initial.from)[0];
+  const b = displayName(owner)[0];
+  const data = initial.initial;
+  if (data.fake === true) {
+    const identity = data.identity && typeof data.identity === "object" ? data.identity.dh : null;
+    return [listItem("Saludo falso, sin efímera: solo ", pub("IK", a, shortKey(identity)))];
+  }
+  const ik = pub("IK", b, published ? shortKey(published.identity.dh) : "?");
+  // The signed prekey of the initial is the published one unless Bob rotated it.
+  const spkKnown = published && published.signed.id === data.signed_prekey_id;
+  const spk = () =>
+    spkKnown ? pub("SPK", b, shortKey(published.signed.public)) : sym("SPK", b);
+  const ek = () => pub("EK", a, shortKey(data.ephemeral_key));
+  const dh = (k, left, right) =>
+    listItem(sym("DH", String(k)), " = DH(", left, ", ", right, ")");
+  const items = [
+    dh(1, pub("IK", a, shortKey(data.identity_dh)), spk()),
+    dh(2, ek(), ik),
+    dh(3, ek(), spk()),
+  ];
+  const opk = data.one_time_prekey_id;
+  if (opk === null || opk === undefined) {
+    items.push(listItem(sym("DH", "4"), ": el paquete no traía preclave de un solo uso"));
+    items.push(skLine(3));
+  } else {
+    const opkName = sym("OPK", b);
+    opkName.append(` #${opk}`);
+    items.push(dh(4, ek(), opkName), skLine(4));
+  }
+  return items;
+}
+
+function drawBundle() {
+  const owner = bundleOwner();
+  document.getElementById("bundle-title").textContent =
+    owner === null ? "4. El paquete" : `4. El paquete de ${displayName(owner)}`;
+  const published = owner === null ? undefined : bundle.published.get(owner);
+  const requests = owner === null ? [] : bundle.requests.get(owner) || [];
+  const initial = owner === null ? undefined : bundle.initials.get(owner);
+  const empty = !published && !requests.length && !initial;
+  document.getElementById("bundle-empty").hidden = !empty;
+
+  const publishedPart = document.getElementById("bundle-published");
+  publishedPart.replaceChildren();
+  if (published) {
+    const b = displayName(owner)[0];
+    const spk = pub("SPK", b, shortKey(published.signed.public), published.signed.id);
+    const count = plural(published.count, "preclave", "preclaves");
+    publishedPart.append(
+      block(
+        `Lo que publicó a las ${clockTime(published.time)}`,
+        lines(
+          listItem(pub("IK", b, shortKey(published.identity.dh)), ", su identidad"),
+          listItem(spk, ", firmada con ", sym("IK", b)),
+          listItem(sym("OPK", b), `: ${count} de un solo uso`),
+        ),
+      ),
+    );
+  }
+
+  const requestsPart = document.getElementById("bundle-requests");
+  requestsPart.replaceChildren();
+  const left = owner === null ? undefined : bundle.left.get(owner);
+  if (Number.isInteger(left)) {
+    const counter = document.createElement("p");
+    counter.className = "prekeys-left";
+    counter.append(
+      left === 1 ? "Queda " : "Quedan ",
+      span("count", String(left)),
+      left === 1 ? " preclave de un solo uso" : " preclaves de un solo uso",
+    );
+    const items = requests.map((request) => {
+      const who = `${displayName(request.by)} pidió el paquete a las ${clockTime(request.time)}`;
+      return listItem(
+        request.prekeyId === null
+          ? `${who}, sin preclave: no quedaba ninguna.`
+          : `${who} y se llevó la preclave #${request.prekeyId}.`,
+      );
+    });
+    const requestsBlock = document.createElement("div");
+    requestsBlock.className = "bundle-block";
+    requestsBlock.append(counter, lines(...items));
+    requestsPart.append(requestsBlock);
+  }
+
+  const x3dhPart = document.getElementById("bundle-x3dh");
+  x3dhPart.replaceChildren();
+  if (initial) {
+    const where = initial.label || `el mensaje #${initial.msgId}`;
+    const sees = document.createElement("p");
+    sees.className = "eve-sees";
+    sees.textContent = "Eve ve todas las públicas y ninguna privada: no calcula ningún DH ni SK.";
+    const title = `X3DH de ${displayName(initial.from)}, en ${where}`;
+    x3dhPart.append(block(title, lines(...x3dhLines(owner, published, initial))), sees);
+  }
+}
+
+function resetBundle() {
+  bundle.owner = null;
+  bundle.published.clear();
+  bundle.left.clear();
+  bundle.requests.clear();
+  bundle.initials.clear();
+  drawBundle();
+}
+
+// ---------------------------------------------------------------- the right column
+
+// The right column shows one view at a time: panel 4 before the theft, panels 2 and 5
+// from the moment Eve loads the stolen state, panel 3 when asked. A button or its key,
+// the panel number, changes the view until the next click or the theft. The
+// intermediary scene takes the whole column, buttons included.
+const VIEWS = { bundle: "4", theft: "2", chains: "3" };
+
+function setView(view) {
+  const grid = document.querySelector(".grid");
+  for (const name of Object.keys(VIEWS)) {
+    grid.classList.toggle(`view-${name}`, name === view);
+  }
+  document.querySelectorAll("#views button").forEach((button) => {
+    button.setAttribute("aria-pressed", String(button.dataset.view === view));
+  });
+}
+
+function setupViews() {
+  document.querySelectorAll("#views button").forEach((button) => {
+    button.addEventListener("click", () => setView(button.dataset.view));
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.ctrlKey || event.altKey || event.metaKey) {
+      return; // the browser's own shortcuts stay as they are
+    }
+    if (document.querySelector(".grid").classList.contains("scene-mitm")) {
+      return;
+    }
+    const view = Object.keys(VIEWS).find((name) => VIEWS[name] === event.key);
+    if (view) {
+      setView(view);
+    }
+  });
 }
 
 // ---------------------------------------------------------------- panel 5, the comparison
@@ -418,11 +748,24 @@ function resetMitm() {
 // ---------------------------------------------------------------- events
 
 // One handler per event of section 5.9 of the master plan. Panel 1 came with step
-// Santiago 12, panels 2 and 5 with step Santiago 15, panel 6 with step Santiago 16;
-// phase 2 fills in the others. An event that is not here is ignored.
+// Santiago 12, panels 2 and 5 with step Santiago 15, panel 6 with step Santiago 16 and
+// panels 3 and 4 with step Santiago 17. An event that is not here is ignored.
 const handlers = {
   // server_log.jsonl
-  registered(event) {},
+  registered(event) {
+    // A new registration replaces what the user had published, with its counter.
+    const object = (value) => (value && typeof value === "object" ? value : {});
+    bundle.published.set(event.user, {
+      identity: object(event.identity),
+      signed: object(event.signed_prekey),
+      count: event.one_time_prekeys,
+      time: event.time,
+    });
+    bundle.left.set(event.user, event.one_time_prekeys);
+    bundle.requests.set(event.user, []);
+    bundle.initials.delete(event.user);
+    drawBundle();
+  },
   connected(event) {
     timeline.users.set(event.user, true);
     showPresence();
@@ -433,21 +776,41 @@ const handlers = {
   },
   bundle_served(event) {
     if (event.forged === true) {
-      warnForged(event);
+      warnForged(event); // panel 4 shows only the real bundles
+      return;
     }
+    if (bundle.owner === null) {
+      bundle.owner = event.user;
+    }
+    bundle.left.set(event.user, event.one_time_prekeys_left);
+    if (!bundle.requests.has(event.user)) {
+      bundle.requests.set(event.user, []);
+    }
+    bundle.requests.get(event.user).push({
+      by: event.requested_by,
+      time: event.time,
+      prekeyId: event.one_time_prekey_id ?? null,
+    });
+    drawBundle();
   },
   stored(event) {
     const list = document.getElementById("timeline");
     const follow = isAtBottom(list);
     document.getElementById("timeline-empty").hidden = true;
     const label = labelFor(event);
+    const header = parseHeader(event.header);
     const entry = {
+      msgId: event.msg_id,
       from: event.from,
       to: event.to,
       label,
       state: "queued",
-      element: addCard(event, label),
+      element: addCard(event, label, header),
     };
+    if (!header.problem) {
+      entry.dh = header.dh;
+      entry.n = header.n;
+    }
     setState(entry, "queued");
     timeline.cards.set(event.msg_id, entry);
     if (!timeline.users.has(event.to)) {
@@ -458,6 +821,17 @@ const handlers = {
       list.scrollTop = list.scrollHeight;
     }
     showPresence();
+    drawChains();
+    // Panel 4 draws X3DH from the first initial that reaches each user.
+    if (event.initial && typeof event.initial === "object" && !bundle.initials.has(event.to)) {
+      bundle.initials.set(event.to, {
+        from: event.from,
+        initial: event.initial,
+        msgId: event.msg_id,
+        label,
+      });
+      drawBundle();
+    }
   },
   delivered(event) {
     leaveQueue(event, "delivered");
@@ -477,6 +851,9 @@ const handlers = {
       `Eve cargó el estado robado de ${displayName(event.victim)} ` +
       `a las ${clockTime(event.time)}.`;
     loaded.hidden = false;
+    chains.loaded = true;
+    drawChains();
+    setView("theft");
   },
   attempt(event) {
     const entry = timeline.cards.get(event.msg_id);
@@ -496,6 +873,7 @@ const handlers = {
       document.getElementById("lost-thread").hidden = false;
     }
     showReasons();
+    drawChains();
     if (entry.label) {
       setCell(entry.label, "double", entry.readable);
     }
@@ -514,8 +892,11 @@ function reset() {
   counts.attack = 0;
   resetTimeline();
   resetTheft();
+  resetChains();
+  resetBundle();
   resetComparison();
   resetMitm();
+  setView("bundle");
   showStatus(false);
 }
 
@@ -566,4 +947,6 @@ function connect() {
 
 // The script is read before the events, so that the first cards already get their
 // labels; without a script the panel connects all the same.
+setupViews();
+setView("bundle");
 loadScript().then(connect);

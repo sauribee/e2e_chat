@@ -10,7 +10,7 @@
 <body>
   <!-- Eve's panel (section 6.10 of the master plan). It only draws Eve's two logs,
        streamed by dashboard.py; the demo script is labelled as unknown to Eve. -->
-  <main class="grid">
+  <main class="grid view-bundle">
     <section id="panel-timeline" class="panel">
       <h2>1. Línea de tiempo</h2>
       <p class="legend">Un color por clave de trinquete.
@@ -31,15 +31,26 @@
       </div>
     </section>
 
-    <!-- Phase 2 (step Santiago 17) fills panels 3 and 4 and decides where they go. -->
-    <section id="panel-chains" class="panel" hidden>
+    <!-- Panels 3 and 4 (phase 2, step Santiago 17) take the whole right column. -->
+    <section id="panel-chains" class="panel">
       <h2>3. Las cadenas</h2>
-      <div id="chains" class="panel-body"></div>
+      <p class="legend">Llena: Eve la conoce o la deriva; vacía: no.
+        Las flechas van en un solo sentido: con una clave no se calcula la anterior.</p>
+      <div id="chains" class="panel-body">
+        <p id="chains-before" class="muted">Antes del robo, todo vacío:
+          Eve no tiene ninguna clave.</p>
+        <div id="chain-rows"></div>
+      </div>
     </section>
 
-    <section id="panel-bundle" class="panel" hidden>
-      <h2>4. El paquete de Bob</h2>
-      <div id="bundle" class="panel-body"></div>
+    <section id="panel-bundle" class="panel">
+      <h2 id="bundle-title">4. El paquete</h2>
+      <div id="bundle" class="panel-body">
+        <p id="bundle-empty" class="muted">Todavía nadie publicó su paquete.</p>
+        <div id="bundle-published"></div>
+        <div id="bundle-requests"></div>
+        <div id="bundle-x3dh"></div>
+      </div>
     </section>
 
     <section id="panel-comparison" class="panel">
@@ -64,7 +75,16 @@
     </section>
   </main>
 
-  <footer id="status">Conectando con el panel...</footer>
+  <!-- The buttons of the right column live in the foot, so that they take no height
+       from the panels; each key is its panel number. -->
+  <footer>
+    <span id="status">Conectando con el panel...</span>
+    <nav id="views" aria-label="Vistas de la columna derecha">
+      <button type="button" data-view="bundle" aria-keyshortcuts="4">4. Paquete</button>
+      <button type="button" data-view="theft" aria-keyshortcuts="2">2. Robo</button>
+      <button type="button" data-view="chains" aria-keyshortcuts="3">3. Cadenas</button>
+    </nav>
+  </footer>
 
   <script src="/panel.js"></script>
 </body>

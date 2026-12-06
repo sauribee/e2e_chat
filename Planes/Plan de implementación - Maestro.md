@@ -1255,8 +1255,9 @@ Santiago adelantó sus pasos contra el contrato y los probó con sustitutos de l
 | Santiago 14 | `attacker.py`: `attack()` y la tabla de consola | El espejo (Juan 10) y la sesión real (Santiago 13) |
 | Santiago 15 | Los paneles 2 y 5; en `attacker.py`, `follow`, `attack_log.jsonl` y la comparación | La comparación (Juan 11) y `test_attacker.py` (Juan 15) |
 | Santiago 16 | `--evil swap-bundle` en `server.py` y el panel 6 | `mitm.py` y la sesión real (Daniel 8 y Daniel 9), `test_server.py` (Juan 13) y Wireshark en la red |
+| Santiago 17 | Los paneles 3 y 4, las vistas de la columna derecha y el README completo | La revisión del panel 3 (Juan 16) y el `initial` real en el panel 4 (Santiago 13) |
 
-Faltan enteros Santiago 13, 17 y 18. Para Daniel y Juan, esto significa:
+Faltan enteros Santiago 13 y 18. Para Daniel y Juan, esto significa:
 
 - **Hasta que lleguen los módulos de Daniel y de Juan, el código de Santiago no se puede importar ni correr**: `protocol.py` importa `errors`; `fake_session.py`, `server.py` y `client.py` además `encoding` y `keys`; `client.py` también `fingerprint`; `attacker.py`, `encoding` y `session` de Daniel y `envelope` y `mirror` de Juan, y `baselines` solo con `--comparison`; y `server.py` importa `session` y `mitm` solo con `--evil swap-bundle`. `install.ps1` funciona igual, porque todavía no hay pruebas.
 - **Ese código ya usa los nombres del contrato tal cual** (secciones 5.1, 5.3, 5.6, 5.7 y 5.12): cambiar una firma de esas secciones obliga a cambiar también el código de Santiago.
