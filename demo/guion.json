@@ -1,0 +1,22 @@
+{
+  "victim": "bob",
+  "peer": "alice",
+  "drop": ["A5"],
+  "steal_after": "A6",
+  "messages": [
+    {"label": "A1", "from": "alice", "text": "Hola Bob, te escribo aunque estés desconectado."},
+    {"label": "A2", "from": "alice", "text": "Cuando te conectes, avísame."},
+    {"label": "A3", "from": "alice", "text": "Tengo noticias del proyecto."},
+    {"label": "B1", "from": "bob", "text": "Hola Alice, ya me conecté."},
+    {"label": "B2", "from": "bob", "text": "¿Qué noticias?"},
+    {"label": "A4", "from": "alice", "text": "La clave del casillero es 4721."},
+    {"label": "A5", "from": "alice", "text": "Y la reunión es el jueves a las 3."},
+    {"label": "A6", "from": "alice", "text": "¿Te llegó todo?"},
+    {"label": "B3", "from": "bob", "text": "Me llegó la clave, pero me falta un mensaje."},
+    {"label": "B4", "from": "bob", "text": "¿Me lo repites?"},
+    {"label": "A7", "from": "alice", "text": "La reunión es el jueves a las 3."},
+    {"label": "B5", "from": "bob", "text": "Perfecto, allá nos vemos."},
+    {"label": "A8", "from": "alice", "text": "No se lo cuentes a nadie."},
+    {"label": "B6", "from": "bob", "text": "Descuida, ya nadie más puede leer esto."}
+  ]
+}

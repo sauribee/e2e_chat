@@ -1,0 +1,356 @@
+/* Eve's panel, laid out for a 1280 x 720 projector. Text is never under 18 px. */
+
+:root {
+  --background: #f4f5f7;
+  --panel: #ffffff;
+  --text: #16191d;
+  --muted: #5b6573;
+  --line: #d5d9df;
+  --alert: #b3261e;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  background: var(--background);
+  color: var(--text);
+  font-family: "Segoe UI", system-ui, sans-serif;
+  font-size: 18px;
+  line-height: 1.35;
+}
+
+/* The timeline takes the left; the theft and the comparison go on the right. */
+.grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  gap: 12px;
+  padding: 12px;
+  /* minmax(0, ...): a long line inside a panel never widens its column. */
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  /* The comparison takes the height of its table; the theft, the rest. */
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "timeline theft"
+    "timeline comparison";
+}
+
+#panel-timeline {
+  grid-area: timeline;
+}
+
+#panel-theft {
+  grid-area: theft;
+}
+
+#panel-comparison {
+  grid-area: comparison;
+}
+
+#panel-mitm {
+  grid-area: mitm;
+}
+
+/* The intermediary scene: panel 6 takes the whole right column. */
+.grid.scene-mitm {
+  grid-template-areas:
+    "timeline mitm"
+    "timeline mitm";
+}
+
+.grid.scene-mitm #panel-theft,
+.grid.scene-mitm #panel-comparison {
+  display: none;
+}
+
+.panel {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 14px;
+}
+
+.panel h2 {
+  margin: 0 0 8px;
+  font-size: 22px;
+}
+
+.panel-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+/* Panel 1, the timeline: one card per message, one color per ratchet key. */
+
+.legend {
+  margin: 0 0 6px;
+  color: var(--muted);
+}
+
+#presence {
+  margin: 0 0 8px;
+  font-weight: 600;
+}
+
+#timeline-empty {
+  margin: 0;
+}
+
+.card {
+  margin-bottom: 6px;
+  padding: 3px 10px;
+  border: 1px solid var(--line);
+  border-left: 8px solid var(--key, var(--line));
+  border-radius: 6px;
+}
+
+.card-line {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+/* Labels come from the demo script, not from Eve: a dashed box tells them apart. */
+.label {
+  padding: 0 6px;
+  border: 2px dashed var(--muted);
+  border-radius: 6px;
+  font-weight: 600;
+}
+
+.msg-id,
+.time,
+.size {
+  color: var(--muted);
+}
+
+.key,
+.counter,
+.ciphertext {
+  font-family: Consolas, "Courier New", monospace;
+}
+
+.key {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.swatch {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  background: var(--key);
+}
+
+.ciphertext {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--muted);
+}
+
+.problem {
+  color: var(--alert);
+}
+
+/* The state is a word, never a color alone. */
+.state {
+  margin-left: auto;
+  padding: 0 8px;
+  border: 2px solid transparent;
+  border-radius: 6px;
+}
+
+.card[data-state="queued"] .state {
+  border-color: var(--line);
+  border-style: dashed;
+}
+
+.card[data-state="delivered"] .state {
+  color: var(--muted);
+}
+
+.card[data-state="dropped"] {
+  background: #fdf3f2;
+}
+
+.card[data-state="dropped"] .state {
+  border-color: var(--alert);
+  color: var(--alert);
+  font-weight: 700;
+}
+
+.card[data-state="dropped"] .ciphertext {
+  text-decoration: line-through;
+}
+
+.card[data-state="intercepted"] .state {
+  border-color: var(--alert);
+  background: var(--alert);
+  color: #ffffff;
+  font-weight: 700;
+}
+
+/* The third line, with each attempt: a word for the verdict, then the text. */
+.verdict {
+  padding: 0 8px;
+  border: 2px solid var(--line);
+  border-radius: 6px;
+  color: var(--muted);
+}
+
+.card[data-readable="true"] .verdict {
+  border-color: var(--text);
+  background: var(--text);
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.read,
+.script-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.read {
+  font-weight: 700;
+}
+
+.script-text {
+  color: var(--muted);
+}
+
+/* Panel 2, the theft. */
+
+#theft-empty,
+#theft-loaded {
+  margin: 0 0 8px;
+}
+
+#lost-thread,
+.forged {
+  margin: 0 0 10px;
+  padding: 6px 12px;
+  border: 3px solid var(--alert);
+  border-radius: 8px;
+  color: var(--alert);
+  font-size: 26px;
+  font-weight: 700;
+}
+
+#reasons {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#reasons li {
+  margin-bottom: 6px;
+}
+
+/* Panel 5, the comparison: one column per label, the theft as a thick line. */
+
+#comparison-empty {
+  margin: 0;
+}
+
+/* Fourteen columns must fit in the right column at 18 px: little padding, full width. */
+#comparison-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 6px;
+}
+
+#comparison-table th,
+#comparison-table td {
+  padding: 0 1px;
+  text-align: center;
+}
+
+#comparison-table tbody th {
+  padding-right: 6px;
+  text-align: left;
+}
+
+#comparison-table td[data-readable="true"] {
+  background: #fde7e4;
+  font-weight: 700;
+}
+
+#comparison-table td[data-readable="false"] {
+  color: var(--muted);
+}
+
+#comparison-table .theft {
+  border-left: 3px solid var(--text);
+}
+
+#comparison-legend {
+  margin: 0;
+}
+
+/* Panel 6, the intermediary: what Eve read, large. */
+
+#mitm-empty {
+  margin: 0;
+}
+
+#mitm-reads {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#mitm-reads li {
+  margin-bottom: 10px;
+}
+
+.mitm-about {
+  display: block;
+  color: var(--muted);
+}
+
+.mitm-text {
+  display: block;
+  font-size: 30px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+#status {
+  padding: 6px 14px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+}
+
+#status.offline {
+  color: var(--alert);
+}

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Eve: panel</title>
+  <!-- Nothing from the internet: the hotspot may have no data. -->
+  <link rel="stylesheet" href="/panel.css">
+</head>
+<body>
+  <!-- Eve's panel (section 6.10 of the master plan). It only draws Eve's two logs,
+       streamed by dashboard.py; the demo script is labelled as unknown to Eve. -->
+  <main class="grid">
+    <section id="panel-timeline" class="panel">
+      <h2>1. Línea de tiempo</h2>
+      <p class="legend">Un color por clave de trinquete.
+        Etiquetas <span class="label">A1</span>: guion, no lo conoce Eve.</p>
+      <p id="presence" hidden></p>
+      <div id="timeline" class="panel-body">
+        <p id="timeline-empty" class="muted">Todavía no pasa ningún mensaje por Eve.</p>
+      </div>
+    </section>
+
+    <section id="panel-theft" class="panel">
+      <h2>2. El robo</h2>
+      <div id="theft" class="panel-body">
+        <p id="theft-empty" class="muted">Eve todavía no tiene el estado de Bob.</p>
+        <p id="theft-loaded" hidden></p>
+        <p id="lost-thread" hidden>Eve perdió el hilo: clave de trinquete nueva</p>
+        <ul id="reasons"></ul>
+      </div>
+    </section>
+
+    <!-- Phase 2 (step Santiago 17) fills panels 3 and 4 and decides where they go. -->
+    <section id="panel-chains" class="panel" hidden>
+      <h2>3. Las cadenas</h2>
+      <div id="chains" class="panel-body"></div>
+    </section>
+
+    <section id="panel-bundle" class="panel" hidden>
+      <h2>4. El paquete de Bob</h2>
+      <div id="bundle" class="panel-body"></div>
+    </section>
+
+    <section id="panel-comparison" class="panel">
+      <h2>5. La comparación</h2>
+      <div id="comparison" class="panel-body">
+        <p id="comparison-empty" class="muted">Sin datos de la comparación.</p>
+        <!-- Built from the script by panel.js: one column per label. -->
+        <table id="comparison-table" hidden></table>
+        <p id="comparison-legend" class="legend" hidden>¿Eve lo lee con el estado robado?
+          Fija: clave fija. Simétrico: solo trinquete simétrico. La raya marca el robo.</p>
+      </div>
+    </section>
+
+    <!-- Shown with the first forged bundle_served, in place of panels 2 and 5. -->
+    <section id="panel-mitm" class="panel" hidden>
+      <h2>6. El intermediario</h2>
+      <div id="mitm" class="panel-body">
+        <div id="mitm-forged"></div>
+        <p id="mitm-empty" class="muted">Eve todavía no leyó ningún mensaje.</p>
+        <ul id="mitm-reads"></ul>
+      </div>
+    </section>
+  </main>
+
+  <footer id="status">Conectando con el panel...</footer>
+
+  <script src="/panel.js"></script>
+</body>
+</html>
