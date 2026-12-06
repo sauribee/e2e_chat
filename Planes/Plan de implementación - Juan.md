@@ -4,7 +4,7 @@ Plan personal de Juan para el chat cifrado de extremo a extremo tipo Signal. Le 
 
 Este plan desarrolla, para Juan, el [Plan de implementación - Maestro](<Plan de implementación - Maestro.md>). El maestro fija el diseño y, sobre todo, el **contrato entre módulos** (su sección 5): los nombres, los argumentos y los formatos que aquí se usan salen de allí. Si este plan y el contrato no coinciden, manda el contrato, y la diferencia se corrige en los dos. Los planes de los otros dos son [Plan de implementación - Daniel](<Plan de implementación - Daniel.md>) y [Plan de implementación - Santiago](<Plan de implementación - Santiago.md>).
 
-Escrito el 5 de diciembre de 2026 y adaptado ese mismo día al repositorio `Project_Signal`, con pasos numerados en lugar de un calendario. La tabla de resultados del atacante se comprobó ese día con una implementación mínima de la especificación, y los vectores de prueba, con Python 3.12.10 y `cryptography` 50.0.2, en el computador de Eve.
+Escrito el 5 de diciembre de 2026, con pasos numerados en lugar de un calendario, y adaptado el 6 de diciembre al repositorio `e2e_chat`. La tabla de resultados del atacante se comprobó el 5 de diciembre con una implementación mínima de la especificación, y los vectores de prueba, con Python 3.12.10 y `cryptography` 50.0.2, en el computador de Eve.
 
 ## Índice
 
@@ -64,10 +64,10 @@ git config --global user.name "Juan ..."
 git config --global user.email "tu-correo@..."
 ```
 
-**3. El repositorio.** Es `Project_Signal`, público en GitHub, y lo creó Santiago. Le pasas tu usuario de GitHub para que te invite como colaborador: como el repositorio es público, cualquiera puede clonarlo, pero solo los colaboradores pueden subir ramas. Aceptas la invitación desde el correo o desde github.com y clonas en una ruta corta, sin espacios ni tildes:
+**3. El repositorio.** Es `e2e_chat`, público en GitHub, y lo creó Santiago. Le pasas tu usuario de GitHub para que te invite como colaborador: como el repositorio es público, cualquiera puede clonarlo, pero solo los colaboradores pueden subir ramas. Aceptas la invitación desde el correo o desde github.com y clonas en una ruta corta, sin espacios ni tildes:
 
 ```powershell
-git clone https://github.com/sauribee/Project_Signal.git C:\Project_Signal
+git clone https://github.com/sauribee/e2e_chat.git C:\e2e_chat
 ```
 
 Dentro del repositorio, el paquete de Python se llama `e2echat` y los cuatro planes están en la carpeta `Planes/`.
@@ -108,7 +108,7 @@ Crea `.venv`, instala las dependencias y corre las pruebas. Desde entonces todo 
 | `mirror.py` y `test_mirror.py` | **Juan 10** | Santiago, para el atacante (Santiago 14) | Maestro, 5.13 |
 | `baselines.py` y `test_baselines.py` | **Juan 11** | Santiago, para la comparación del panel (Santiago 15) | Maestro, 5.14 |
 | `test_security.py` y `test_mitm.py` | Juan 12 | Daniel, para cerrar el intermediario (Daniel 12) | Maestro, 7.4 |
-| `test_server.py` | Juan 13 | Santiago | Maestro, 5.8, 5.9 y 5.17 |
+| `test_server.py` | **Juan 13** | Santiago, para cerrar Eve (Santiago 16) | Maestro, 5.8, 5.9 y 5.17 |
 | `test_client.py` y `test_integration.py` | Juan 14 | Santiago | Maestro, 6.8 y 7.5 |
 | `test_attacker.py` y `test_dashboard.py` | Juan 15 | Santiago | Maestro, 5.17 |
 
@@ -124,7 +124,7 @@ Los pasos en negrita son **entregas que otro espera** (sección 9.3 del maestro)
 | Daniel 5 y Daniel 6 | Daniel | `x3dh.py` y `fingerprint.py` | Las pruebas de la sesión (Juan 9) |
 | Daniel 8 | Daniel | `session.py` | El espejo y la comparación (Juan 10 y Juan 11) |
 | Daniel 9 | Daniel | `mitm.py` | `test_mitm.py` (Juan 12) |
-| Santiago 4 a Santiago 16 | Santiago | `protocol.py`, `server.py`, `client.py`, `attacker.py` y el panel | Sus pruebas (Juan 13 a Juan 15) |
+| Santiago 4 a Santiago 16 | Santiago | `protocol.py`, `server.py`, `client.py`, `attacker.py` y el panel; todo salvo el atacante ya está en `main` (sección 9.6 del maestro) | Sus pruebas (Juan 13 a Juan 15) |
 
 Hasta que llegue el paso Daniel 3 puedes escribir `envelope.py` contra el contrato de las primitivas; si te urge correrlo antes, usa la rama de Daniel.
 
@@ -201,7 +201,7 @@ El diseño completo está en la sección 6.3 del maestro, con el código de `enc
  "DHs": "3fa9c2d1", "DHr": "8b07e4a2", "RK": "c41d09e7", "CKs": "5e2a7b10", "CKr": "a90f33c8"}
 ```
 
-con las claves como sus primeras ocho cifras hexadecimales (la pública de `DHs`, no la privada) y `None` donde no hay cadena.
+con las claves como sus primeras ocho cifras hexadecimales (la pública de `DHs`, no la privada) y `None` donde no hay cadena. La sesión falsa de Santiago ya devuelve estas mismas claves, y su cliente las muestra con `/state` y usa `skipped`, que es un número, para avisar de los mensajes que faltan: no se cambian sin hablarlo con él.
 
 **`to_dict()`**, todo en base64, **incluida la privada de `DHs` y las claves saltadas**, porque es lo que un teléfono guarda en disco y lo que Eve roba:
 
@@ -453,6 +453,8 @@ El nombre de cada función de prueba y lo que comprueba. Se puede añadir lo que
 | `test_bundle_without_one_time_prekey` | La sesión se establece con tres Diffie-Hellman. |
 | `test_intermediary_detected` | Con `FakeIdentity`, Eve lee el primer mensaje de Alice y los números de seguridad de los dos no coinciden. |
 
+**Las pruebas de Eve, de los clientes y del panel** se escriben contra código que ya está en `main` (sección 9.6 del maestro). Donde el contrato no decía nada, Santiago fijó criterios que están en su plan, en las secciones 8 (Eve), 9 (clientes) y 11 (panel), bajo «Criterios fijados en el paso Santiago N»: las pruebas los comprueban, y si una pide otra cosa, se habla antes de cambiar el código o la prueba. Corren cuando estén en `main` los módulos de Daniel que ese código importa (`errors`, `encoding`, `keys` y `fingerprint`).
+
 **`tests/test_server.py`** (asíncronas, con el *fixture* `relay` y conexiones de `websockets` sin cliente; contrato en las secciones 5.8, 5.9 y 5.17 del maestro):
 
 | Prueba | Comprueba |
@@ -466,7 +468,7 @@ El nombre de cada función de prueba y lo que comprueba. Se puede añadir lo que
 | `test_message_stays_until_ack` | Sin `ack`, una reconexión lo vuelve a entregar. |
 | `test_drop_logs_before_dropping` | Con `drop`, el registro tiene `stored` y después `dropped`, y el mensaje no llega. |
 | `test_shuffle_delivers_everything` | Con `shuffle`, llegan todos. |
-| `test_swap_bundle_serves_forged` | Con `evil="swap-bundle"`, el paquete de Bob pedido por Alice trae otra identidad, `bundle_served` lleva `forged` verdadero y el mensaje de Alice produce `mitm_read` con su texto. |
+| `test_swap_bundle_serves_forged` | Con `evil="swap-bundle"`, el paquete de Bob pedido por Alice trae otra identidad, `bundle_served` lleva `forged` verdadero y el mensaje de Alice produce `mitm_read` con su texto y no le llega a Bob. |
 | `test_log_events_have_time` | Todo evento del registro trae `time` y los campos de la sección 5.9 del maestro. |
 | `test_unknown_type_returns_error` | |
 
@@ -479,7 +481,7 @@ El nombre de cada función de prueba y lo que comprueba. Se puede añadir lo que
 | `test_restart_both_clients` | Se cierran y se reabren los dos clientes con los mismos archivos de estado, y la conversación sigue. |
 | `test_r1_state_saved_before_send` | Si el envío falla después de guardar, el estado guardado ya tiene $N_s$ avanzado: no se repite una clave. |
 | `test_r3_duplicate_discarded` | Un `deliver` repetido con el mismo `msg_id` se descarta sin error. |
-| `test_reregisters_after_server_restart` | Con una Eve nueva, el cliente se registra de nuevo y la conversación sigue. |
+| `test_reregisters_after_server_restart` | Con una Eve nueva, el cliente se registra de nuevo, vacía `seen_msg_ids` (la Eve nueva numera desde $1$) y la conversación sigue. |
 | `test_state_file_is_valid_json` | El archivo de estado tiene la forma de la sección 5.15 del maestro y no quedan temporales. |
 | `test_safety_numbers_match` | `safety_number` da lo mismo en los dos clientes. |
 
@@ -492,7 +494,7 @@ El nombre de cada función de prueba y lo que comprueba. Se puede añadir lo que
 
 **`tests/test_attacker.py`**: `test_attack_rows_match_table`, `test_theft_point_from_seen_msg_ids`, `test_attack_log_events` (`state_loaded`, un `attempt` por mensaje y los `baseline` con `--comparison`) y `test_follow_picks_new_lines` (en un hilo, con `stop`).
 
-**`tests/test_dashboard.py`**: `test_iter_events_in_order`, `test_iter_events_follow`, `test_replay_keeps_order`, `test_routes_return_200` (`/`, `/panel.css`, `/panel.js` y `/guion.json`), `test_sse_format` (cada evento como `data: {...}` y una línea en blanco) y `test_binds_only_localhost`.
+**`tests/test_dashboard.py`**: `test_iter_events_in_order` (por `time`, a igual `time` primero el evento de Eve, y cada uno con su `source`), `test_iter_events_follow`, `test_replay_keeps_order`, `test_routes_return_200` (`/`, `/panel.css`, `/panel.js` y `/guion.json`), `test_sse_format` (cada evento como `data: {...}` y una línea en blanco; `/events` no se cierra solo, ni al acabar una repetición, así que la prueba lee los eventos que espera y corta) y `test_binds_only_localhost`.
 
 ## 11. Tus pasos en orden
 

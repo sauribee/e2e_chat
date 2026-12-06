@@ -4,7 +4,7 @@ Plan personal de Daniel para el chat cifrado de extremo a extremo tipo Signal. L
 
 Este plan desarrolla, para Daniel, el [Plan de implementación - Maestro](<Plan de implementación - Maestro.md>). El maestro fija el diseño y, sobre todo, el **contrato entre módulos** (su sección 5): los nombres, los argumentos y los formatos que aquí se usan salen de allí. Si este plan y el contrato no coinciden, manda el contrato, y la diferencia se corrige en los dos. Los planes de los otros dos son [Plan de implementación - Juan](<Plan de implementación - Juan.md>) y [Plan de implementación - Santiago](<Plan de implementación - Santiago.md>).
 
-Escrito el 5 de diciembre de 2026 y adaptado ese mismo día al repositorio `Project_Signal`, con pasos numerados en lugar de un calendario. Las llamadas a la biblioteca que se dan aquí se comprobaron ese día con Python 3.12.10 y `cryptography` 50.0.2 en el computador de Eve.
+Escrito el 5 de diciembre de 2026, con pasos numerados en lugar de un calendario, y adaptado el 6 de diciembre al repositorio `e2e_chat`. Las llamadas a la biblioteca que se dan aquí se comprobaron el 5 de diciembre con Python 3.12.10 y `cryptography` 50.0.2 en el computador de Eve.
 
 ## Índice
 
@@ -66,10 +66,10 @@ git config --global user.name "Daniel ..."
 git config --global user.email "tu-correo@..."
 ```
 
-**3. El repositorio.** Es `Project_Signal`, público en GitHub, y lo creó Santiago. Le pasas tu usuario de GitHub para que te invite como colaborador: como el repositorio es público, cualquiera puede clonarlo, pero solo los colaboradores pueden subir ramas. Aceptas la invitación desde el correo o desde github.com y clonas en una ruta corta, sin espacios ni tildes:
+**3. El repositorio.** Es `e2e_chat`, público en GitHub, y lo creó Santiago. Le pasas tu usuario de GitHub para que te invite como colaborador: como el repositorio es público, cualquiera puede clonarlo, pero solo los colaboradores pueden subir ramas. Aceptas la invitación desde el correo o desde github.com y clonas en una ruta corta, sin espacios ni tildes:
 
 ```powershell
-git clone https://github.com/sauribee/Project_Signal.git C:\Project_Signal
+git clone https://github.com/sauribee/e2e_chat.git C:\e2e_chat
 ```
 
 Dentro del repositorio, el paquete de Python se llama `e2echat` y los cuatro planes están en la carpeta `Planes/`.
@@ -140,6 +140,8 @@ Abres el *pull request* hacia `main` en github.com (o con `gh pr create`, si tie
 | `mitm.py` | **Daniel 9** | Santiago (`--evil swap-bundle`, Santiago 16) y Juan (`test_mitm.py`, Juan 12) | Maestro, 5.12 |
 
 Los pasos en negrita son **entregas que otro espera** (tabla de la sección 9.3 del maestro): cuando una esté en `main`, avisas en el grupo, y si ves que se va a demorar, avisas a quien la espera.
+
+**El código de Santiago ya usa tus módulos.** Santiago adelantó sus pasos (sección 9.6 del maestro), así que en `main` ya hay código que importa lo tuyo con los nombres del contrato y que no corre hasta que lo tuyo llegue: `errors` (las excepciones), `encoding` (`b64e`, `b64d`, `u32` y `read_u32`), `keys` (las cuatro clases, con `PreKeyStore()` creado sin argumentos), `fingerprint` (`safety_number` y `format_safety_number`) y, solo con `--evil swap-bundle`, `session.WireMessage` y `mitm.FakeIdentity` (sección 12). Si una firma tuya tiene que cambiar, lo hablas antes con Santiago, porque cambia también su código.
 
 ## 4. Lo que recibes de los demás
 
@@ -294,7 +296,7 @@ Las clases y sus firmas están en la sección 5.3 del maestro. Lo que hace cada 
 
 con `"one_time_prekey": null` cuando Eve ya no tiene preclaves de un solo uso.
 
-**`PreKeyStore`** (las privadas de las preclaves; solo vive en el computador del dueño). Estado interno sugerido:
+**`PreKeyStore`** (las privadas de las preclaves; solo vive en el computador del dueño). Se crea sin argumentos y vacío, `PreKeyStore()`, como ya lo crea el cliente de Santiago. Estado interno sugerido:
 
 | Atributo | Tipo | Contenido |
 |---|---|---|
@@ -459,9 +461,9 @@ La identidad falsa con que Eve se hace pasar por Bob en la escena del intermedia
 
 **`bundle()`**: un `PreKeyBundle` con `user_id` igual al nombre de la víctima, la identidad falsa, la preclave firmada vigente y la primera preclave de un solo uso no entregada (si se acaban, crea otras $20$). Lo firma todo la identidad falsa, de modo que **`verify()` pasa**: Alice no tiene cómo notarlo. La privada no se consume aquí; la consume `Session.accept` en `read`.
 
-**`read(sender, message)`**: si no hay sesión con `sender`, o el mensaje trae un `initial` que no coincide, la crea con `Session.accept(self.identity, self.store, message)`; si no, `self.sessions[sender].decrypt(message)`. Devuelve el texto plano en bytes. Las excepciones suben: el servidor las registra y sigue.
+**`read(sender, message)`**: si no hay sesión con `sender`, o el mensaje trae un `initial` que no coincide, la crea con `Session.accept(self.identity, self.store, message)`; si no, `self.sessions[sender].decrypt(message)`. Devuelve el texto plano en bytes. Las excepciones suben: el servidor las escribe en su terminal, sin evento, y sigue.
 
-**Lo que hace Santiago con ella**: en modo `--evil swap-bundle`, cuando Alice pide el paquete de Bob, Eve le entrega `bundle()`; cuando llega un mensaje de Alice para Bob, Eve lo lee con `read`, registra un evento `mitm_read` con el texto y no se lo entrega a Bob. Después, Alice y Bob comparan sus números de seguridad: el de Alice usa la identidad falsa (la de su sesión) y el de Bob la real de Alice, y no coinciden.
+**Lo que hace Santiago con ella**, ya escrito en `server.py` (paso Santiago 16): en modo `--evil swap-bundle`, Eve crea una sola `FakeIdentity(victim)` al arrancar. Cuando alguien que no es la víctima pide su paquete, le entrega `bundle()` (con `to_dict()`, y registra su `one_time_prekey_id`); cuando pide su identidad, `public_identity()`. Cuando llega un mensaje para la víctima de quien recibió el paquete falso, Eve lo lee con `read(sender, WireMessage.from_dict(...))`, registra un evento `mitm_read` con el texto y no se lo entrega a Bob. Después, Alice y Bob comparan sus números de seguridad: el de Alice usa la identidad falsa (la de su sesión) y el de Bob la real de Alice, y no coinciden.
 
 ## 13. Tus pasos en orden
 

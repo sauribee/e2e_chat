@@ -1,4 +1,4 @@
-# Project_Signal
+# e2e_chat
 
 Chat cifrado de extremo a extremo tipo Signal, en Python, con X3DH y el doble trinquete: Alice y Bob conversan a través de Eve, que es a la vez el servidor de retransmisión y el adversario. Es el proyecto final del curso de Criptografía y seguridad.
 

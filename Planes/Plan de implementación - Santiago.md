@@ -4,7 +4,7 @@ Plan personal de Santiago para el chat cifrado de extremo a extremo tipo Signal.
 
 Este plan desarrolla, para Santiago, el [Plan de implementación - Maestro](<Plan de implementación - Maestro.md>). El maestro fija el diseño y, sobre todo, el **contrato entre módulos** (su sección 5): los nombres, los argumentos y los formatos que aquí se usan salen de allí. Si este plan y el contrato no coinciden, manda el contrato, y la diferencia se corrige en los dos. Los planes de los otros dos son [Plan de implementación - Daniel](<Plan de implementación - Daniel.md>) y [Plan de implementación - Juan](<Plan de implementación - Juan.md>).
 
-Escrito el 5 de diciembre de 2026, con el estado de este computador comprobado ese día, y adaptado ese mismo día al repositorio `Project_Signal`, con pasos numerados en lugar de un calendario.
+Escrito el 5 de diciembre de 2026, con el estado de este computador comprobado ese día y pasos numerados en lugar de un calendario, y adaptado el 6 de diciembre al repositorio `e2e_chat`.
 
 ## Índice
 
@@ -59,16 +59,16 @@ Su estado, comprobado el 5 de diciembre de 2026 (es la tabla de la sección 4.5 
 | Python | 3.12.10 en `%LOCALAPPDATA%\Programs\Python\Python312`; sin lanzador `py`; hay además un Python 3.13 de Microsoft Store, donde está `ruff` | Crear el entorno con `python` (el 3.12) y usar siempre `.venv\Scripts\python`. |
 | Bibliotecas globales | `cryptography` 50.0.2; ni `websockets` ni `pytest` ni `pytest-asyncio` | Nada global: todo va dentro de `.venv` con `install.ps1`. |
 | Git y GitHub CLI | Git 2.53.0 y `gh` instalados | Comprobar la sesión de `gh` en el paso Santiago 1. |
-| VS Code | Instalado | Abrir `C:\Users\surib\Proyectos\Project_Signal` como carpeta. |
-| Wireshark y Npcap | No instalados | Instalarlos en el paso Santiago 1 (sección 13). |
+| VS Code | Instalado | Abrir `C:\Users\surib\Proyectos\e2e_chat` como carpeta. |
+| Wireshark y Npcap | Wireshark 5.0.0 y Npcap 1.89, instalados en el paso Santiago 1 (sección 13) | Nada. |
 | Red | Adaptador `Wi-Fi` (Realtek 8822CE) activo; `Ethernet` desconectado; la red actual, **pública** | Marcar como privada la red del hotspot (sección 12). |
 | Cortafuegos | Activo en los perfiles de dominio, privado y público | Regla del puerto `8765` (sección 12). |
 | Puertos `8765` y `8080` | Libres | Nada. |
-| Permisos | La sesión normal no es de administrador | Terminal de administrador para Wireshark y las dos órdenes de red. |
+| Permisos | La sesión normal no es de administrador | Terminal de administrador para las dos órdenes de red; Wireshark captura sin ella. |
 | PowerShell | `RemoteSigned` para el usuario | `install.ps1` corre con `-ExecutionPolicy Bypass` sin cambiar nada. |
-| Disco | $70.4$ GB libres en `C:` y $907$ GB en `D:` | El repositorio está en `C:\Users\surib\Proyectos\Project_Signal`. |
+| Disco | $70.4$ GB libres en `C:` y $907$ GB en `D:` | El repositorio está en `C:\Users\surib\Proyectos\e2e_chat`. |
 
-**El repositorio**: `Project_Signal`, público en GitHub (`https://github.com/sauribee/Project_Signal`), en `C:\Users\surib\Proyectos\Project_Signal`, una ruta sin espacios ni tildes (las rutas con tildes dan problemas en algunas herramientas). Dentro, el paquete de Python se llama `e2echat` y los cuatro planes están en `Planes/`. Los registros, el estado robado y los ensayos viven allí mismo, fuera de Git (`logs/`, `robado/`, `ensayo/`); como el repositorio es público, que no entren en Git es una regla de seguridad.
+**El repositorio**: `e2e_chat`, público en GitHub (`https://github.com/sauribee/e2e_chat`), en `C:\Users\surib\Proyectos\e2e_chat`, una ruta sin espacios ni tildes (las rutas con tildes dan problemas en algunas herramientas). Dentro, el paquete de Python se llama `e2echat` y los cuatro planes están en `Planes/`. Los registros, el estado robado y los ensayos viven allí mismo, fuera de Git (`logs/`, `robado/`, `ensayo/`); como el repositorio es público, que no entren en Git es una regla de seguridad.
 
 **Comprobaciones del paso Santiago 1**, en una terminal normal:
 
@@ -86,12 +86,12 @@ Si no hay sesión, `gh auth login` y se sigue el asistente con el navegador.
 
 ## 3. El repositorio y su esqueleto
 
-**Es el paso Santiago 1**, antes que nada, porque los otros dos lo esperan. El repositorio ya existe: `Project_Signal`, público, con el remoto `https://github.com/sauribee/Project_Signal.git`, la rama `main` y los cuatro planes en `Planes/`.
+**Es el paso Santiago 1**, antes que nada, porque los otros dos lo esperan. El repositorio ya existe: `e2e_chat`, público, con el remoto `https://github.com/sauribee/e2e_chat.git`, la rama `main` y los cuatro planes en `Planes/`.
 
 **1. Las carpetas:**
 
 ```powershell
-Set-Location C:\Users\surib\Proyectos\Project_Signal
+Set-Location C:\Users\surib\Proyectos\e2e_chat
 ```
 
 ```powershell
@@ -102,7 +102,7 @@ git pull
 New-Item -ItemType Directory -Path e2echat, tests, scripts, dashboard, demo, docs\informe, docs\capturas
 ```
 
-Git no guarda carpetas vacías: en `docs\informe` y `docs\capturas` va un archivo vacío `.gitkeep` hasta que tengan contenido. En `e2echat\` va un `__init__.py` vacío.
+Git no guarda carpetas vacías: en `tests\`, `docs\informe` y `docs\capturas` va un archivo vacío `.gitkeep` hasta que tengan contenido. En `e2echat\` va un `__init__.py` vacío.
 
 **2. `requirements.txt`**, con las versiones vigentes en PyPI al 5 de diciembre de 2026 (`websockets` 17.4, `pytest` 9.2.0, `pytest-asyncio` 1.5.0, `ruff` 0.17.6):
 
@@ -131,12 +131,18 @@ asyncio_default_fixture_loop_scope = "function"
 [tool.ruff]
 line-length = 100
 target-version = "py312"
+# Apply the exclusions below also to files passed by name, as editors do when saving.
+force-exclude = true
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
+
+[tool.ruff.format]
+# The Python blocks inside the plans are written by hand; ruff must not rewrite them.
+exclude = ["Planes/**"]
 ```
 
-`pythonpath = ["."]` deja importar `e2echat` en las pruebas sin instalar el paquete, y `asyncio_mode = "auto"` corre las pruebas `async def` de Juan sin decorador.
+`pythonpath = ["."]` deja importar `e2echat` en las pruebas sin instalar el paquete, y `asyncio_mode = "auto"` corre las pruebas `async def` de Juan sin decorador. `ruff format` 0.17 formatea también los bloques de Python dentro de los `.md`: la exclusión de `Planes/` evita que reescriba los planes, y `force-exclude` la aplica también cuando un editor le pasa el archivo por su nombre.
 
 **4. `.gitignore`**:
 
@@ -222,7 +228,7 @@ gh api --method PUT "repos/{owner}/{repo}/collaborators/USUARIO_DE_DANIEL" -f pe
 gh api --method PUT "repos/{owner}/{repo}/collaborators/USUARIO_DE_JUAN" -f permission=push
 ```
 
-También se puede desde github.com, en *Settings*, *Collaborators*. Después compartes en el grupo la dirección para clonar, `https://github.com/sauribee/Project_Signal.git`.
+También se puede desde github.com, en *Settings*, *Collaborators*. Después compartes en el grupo la dirección para clonar, `https://github.com/sauribee/e2e_chat.git`.
 
 **8. Comprobar `websockets` 17.** La API asyncio (`websockets.asyncio.server.serve` y `websockets.asyncio.client.connect`) existe desde la versión 13, pero no se ha probado con la 17. En el paso Santiago 2, `scripts/echo_check.py`:
 
@@ -263,7 +269,7 @@ Tiene que imprimir `ping`. Si falla, se mira el *changelog* de `websockets` ante
 | Archivo | En `main` al terminar el paso | Lo usa | Contrato |
 |---|---|---|---|
 | Esqueleto e `install.ps1` | **Santiago 1** | Todos | Maestro, 4.7 |
-| `demo/guion.json` | Común 1, la sesión de contrato | Juan, el panel | Maestro, 5.16 |
+| `demo/guion.json` | Santiago 3; se confirma en la sesión de contrato (Común 1) | Juan, el panel | Maestro, 5.16 |
 | `protocol.py` | Santiago 4 | Eve, clientes, atacante, panel | Maestro, 5.8 y 5.9 |
 | `fake_session.py` | Santiago 5 | Tus clientes hasta la sesión real | Maestro, 5.11 |
 | `server.py` | **Santiago 7** | Clientes, pruebas de Juan (Juan 13) | Maestro, 5.17 y 6.7 |
@@ -424,7 +430,7 @@ python -m e2echat.client USUARIO --server ws://192.168.x.y:8765 [--state-dir sta
   2. `wire = WireMessage.from_dict(msg["message"])`. Si no hay sesión con el remitente, o trae un `initial` y `matches_initial` es falso, `Session.accept(...)`; si no, `session.decrypt(wire)` (regla de la sección 5.6 del maestro).
   3. Si falla con un error del núcleo (`DecryptionError`, `UnknownPreKeyError`, `TooManySkippedError`, `SignatureError` y, en general, cualquier `E2EChatError`, como el `EncodingError` de un mensaje mal formado), avisa en la consola, anota el `msg_id` como visto, guarda y envía el `ack`: el mensaje se descarta y la sesión sigue intacta, porque el descifrado es transaccional.
   4. Si descifra: añade el `msg_id` a `seen_msg_ids`, **guarda** y solo entonces envía el `ack` (R2); pone `(remitente, texto)` en la cola de entrada y lo muestra. El texto se decodifica con `errors="replace"`, para que uno que no sea UTF-8 no rompa el cliente.
-  5. **Aviso de clave saltada**: si `session.ratchet.summary()["skipped"]` creció, muestra «faltan N mensajes de alice; sus claves quedan guardadas». Es lo que ve Bob en el paso 3 de la demostración.
+  5. **Aviso de clave saltada**: si `session.ratchet.summary()["skipped"]` creció, muestra «Aviso: faltan N mensajes de alice; sus claves quedan guardadas.» (con uno solo, «Aviso: falta 1 mensaje de alice; su clave queda guardada.»). Es lo que ve Bob en el paso 3 de la demostración.
   6. **Identidad conocida**: la primera identidad de cada contacto se guarda en `known_identities`; si después llega otra para el mismo nombre, avisa que la identidad cambió y que conviene comparar los números de seguridad. Se anota al crear cualquier sesión, con `start` en `send_text` o con `accept` aquí, y la nueva reemplaza a la vieja, para avisar una sola vez por cambio, como Signal.
 - `_show(línea)`: escribe en la consola los mensajes recibidos y los avisos; la consola (paso Santiago 10) puede cambiarla para redibujar su `>`.
 - `next_message()`: espera la cola de entrada; lo usan las pruebas de Juan.
@@ -602,7 +608,7 @@ Get-NetIPAddress -InterfaceAlias "Wi-Fi" -AddressFamily IPv4
 
 ## 13. Wireshark
 
-**Instalación**, en el paso Santiago 1: el instalador de Windows x64 de wireshark.org, con permisos de administrador. Durante la instalación se deja marcada la instalación de **Npcap**, que es lo que permite capturar, y su opción de capturar el tráfico de *loopback*, que hace falta para el montaje de un computador.
+**Instalación**, hecha en el paso Santiago 1: Wireshark 5.0.0 con el instalador de Windows x64 de wireshark.org, con permisos de administrador, y con él **Npcap** 1.89, que es lo que permite capturar. Las casillas opcionales de Npcap quedaron sin marcar: la captura del tráfico de *loopback*, que hace falta para el montaje de un computador, ya no es opcional y viene siempre. Comprobado: `dumpcap -D` lista `Wi-Fi` y *Adapter for loopback traffic capture*, y una captura de prueba en *loopback* funcionó sin terminal de administrador.
 
 **La captura de la demostración**:
 
@@ -640,7 +646,7 @@ Se completa en el paso Santiago 17 (lista de verificación de la sección 13 del
 
 ## 16. Tus pasos en orden
 
-Los pasos van en orden, pero sin fechas: puedes hacerlos de seguido, a tu ritmo. Solo obliga a esperar la columna «Necesita antes»: un paso que necesita algo de otro no se cierra hasta que eso está en `main`, y mientras tanto puedes adelantar el siguiente contra el contrato o con `FakeSession`. Los pasos «Común» se hacen entre los tres (sección 9.1 del maestro), y en los ensayos los conduces tú; las entregas que otro espera van en negrita.
+Los pasos van en orden, pero sin fechas: puedes hacerlos de seguido, a tu ritmo. Solo obliga a esperar la columna «Necesita antes»: un paso que necesita algo de otro no se cierra hasta que eso está en `main`, y mientras tanto puedes adelantar el siguiente contra el contrato o con `FakeSession`. Los pasos «Común» se hacen entre los tres (sección 9.1 del maestro), y en los ensayos los conduces tú; las entregas que otro espera van en negrita. Lo que ya está en `main` de los pasos adelantados, y lo que falta para cerrar cada uno, está en la sección 9.6 del maestro.
 
 | Paso | Qué haces | Necesita antes | Termina con |
 |---|---|---|---|
@@ -674,7 +680,7 @@ Los pasos van en orden, pero sin fechas: puedes hacerlos de seguido, a tu ritmo.
 
 ## 17. La demostración desde Eve
 
-El guion completo está en la sección 8.2 del maestro. Aquí van **tus órdenes**, todas desde la raíz del repositorio, `C:\Users\surib\Proyectos\Project_Signal`.
+El guion completo está en la sección 8.2 del maestro. Aquí van **tus órdenes**, todas desde la raíz del repositorio, `C:\Users\surib\Proyectos\e2e_chat`.
 
 **Antes de la presentación**: `install.ps1` y `pytest` en los tres computadores; un ensayo completo con sus registros guardados en `ensayo/`; el adaptador HDMI probado con el proyector.
 
@@ -757,7 +763,7 @@ Bob se conecta con `--state-dir state-mitm`, después Alice; Alice hace `/chat b
 
 ## 20. Lista de verificación
 
-- [ ] Repositorio `Project_Signal`, público, con Daniel y Juan como colaboradores, y los cuatro planes en `Planes/`.
+- [ ] Repositorio `e2e_chat`, público, con Daniel y Juan como colaboradores, y los cuatro planes en `Planes/`.
 - [ ] `install.ps1` deja listo un computador limpio, y `websockets` 17 quedó comprobado con `echo_check.py`.
 - [ ] Eve: una preclave de un solo uso por paquete, entrega «al menos una vez», `--drop` que registra antes de perder, `--shuffle` y `--evil swap-bundle`.
 - [ ] Clientes: guardado atómico, reglas R1 a R3, nuevo registro tras reiniciar Eve, aviso de clave saltada y `/safety`.

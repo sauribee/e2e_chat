@@ -2,7 +2,7 @@
 
 Plan para desarrollar la propuesta *Chat cifrado de extremo a extremo tipo Signal*, proyecto final de Criptografía y Seguridad Informática que une las variantes A (X3DH) y B (trinquete simétrico) del proyecto 17 del profesor y les añade el trinquete de Diffie-Hellman.
 
-Escrito el 3 de diciembre de 2026, reorganizado el 5 de diciembre para el montaje con tres computadores y para repartir el trabajo entre los tres integrantes, y adaptado ese mismo día al repositorio `Project_Signal`, con pasos numerados en lugar de un calendario. Sus fuentes:
+Escrito el 3 de diciembre de 2026, reorganizado el 5 de diciembre para el montaje con tres computadores y para repartir el trabajo entre los tres integrantes, con pasos numerados en lugar de un calendario, y adaptado el 6 de diciembre al repositorio `e2e_chat`. Sus fuentes:
 
 - la propuesta en PDF (`Proyecto_Chat_E2E_Signal.pdf`, cuatro páginas);
 - la especificación de X3DH (revisión 1, 4 de noviembre de 2016) y la del doble trinquete (*Double Ratchet*, revisión 4, 4 de noviembre de 2025), las dos en signal.org/docs;
@@ -108,7 +108,7 @@ La comparación con la clave fija y con el trinquete solo simétrico sale de los
 | Panel de Eve | Biblioteca estándar de Python (`http.server`) con *Server-Sent Events*; HTML, CSS y JavaScript sin frameworks; puerto `8080`, solo en `127.0.0.1` | Ninguna dependencia nueva ni paso de compilación; la página solo dibuja. |
 | Pruebas | `pytest` 9.x y `pytest-asyncio` 1.x | Vigentes en PyPI al 5 de diciembre de 2026 (9.2.0 y 1.5.0). No están instaladas en el computador de Eve: van en `requirements.txt` y las instala `install.ps1`. |
 | Estilo | `ruff` 0.17.x para formato y estilo; anotaciones de tipo; comentarios y docstrings en inglés; identificadores en inglés | Uniforma el código de tres personas. |
-| Repositorio | `Project_Signal`, público en GitHub (`https://github.com/sauribee/Project_Signal`), creado por Santiago, con el paquete de Python `e2echat` dentro; ramas con el nombre de quien las trabaja (`daniel/keys`, `juan/ratchet`, `santiago/server`) y revisión cruzada de cada *pull request* (sección 9.4) | Lo eligió Santiago; como es público, ningún estado, registro ni captura con claves entra en Git (sección 4.7). La revisión cruzada obliga a que cada uno lea el código de los otros, que es lo que pide una presentación de $60$ puntos. |
+| Repositorio | `e2e_chat`, público en GitHub (`https://github.com/sauribee/e2e_chat`), creado por Santiago, con el paquete de Python `e2echat` dentro; ramas con el nombre de quien las trabaja (`daniel/keys`, `juan/ratchet`, `santiago/server`) y revisión cruzada de cada *pull request* (sección 9.4) | Lo eligió Santiago; como es público, ningún estado, registro ni captura con claves entra en Git (sección 4.7). La revisión cruzada obliga a que cada uno lea el código de los otros, que es lo que pide una presentación de $60$ puntos. |
 | Mensajes de commit | En español, `tipo: descripción` (`feat`, `fix`, `refactor`, `docs`, `test`) | Convención del grupo. |
 
 ### Desviaciones respecto de Signal
@@ -210,15 +210,15 @@ Es el de Santiago. Su estado se comprobó el 5 de diciembre de 2026, y de ahí s
 | Python | 3.12.10, instalado para el usuario; no hay lanzador `py`, y hay además un Python 3.13 de Microsoft Store | Crear el entorno con `python`, que es el 3.12, y comprobar la versión dentro de `.venv`. |
 | Bibliotecas | `cryptography` 50.0.2 instalada; `websockets`, `pytest` y `pytest-asyncio` no | Las instala `install.ps1` dentro del entorno. |
 | Herramientas | Git 2.53, GitHub CLI (`gh`) y VS Code | Nada. |
-| Wireshark y Npcap | No instalados | Instalarlos al preparar el computador (paso Santiago 1). |
+| Wireshark y Npcap | Wireshark 5.0.0 y Npcap 1.89, instalados en el paso Santiago 1; capturan sin terminal de administrador, también en *loopback* | Nada. |
 | Red | Adaptador inalámbrico `Wi-Fi` (Realtek 8822CE); el Ethernet, desconectado; la red actual, marcada como pública | Marcar como privada la red del hotspot (sección 4.3). |
 | Cortafuegos | Activo en los tres perfiles | La regla del puerto `8765` (sección 4.3). |
 | Puertos `8765` y `8080` | Libres | Nada. |
 | Permisos | La sesión normal no es de administrador | Una terminal de administrador para las dos órdenes de la sección 4.3. |
 | PowerShell | Política `RemoteSigned` para el usuario | `install.ps1` corre sin cambiarla. |
-| Disco | Espacio de sobra en `C:` y en `D:` | El repositorio está en `C:\Users\surib\Proyectos\Project_Signal`. |
+| Disco | Espacio de sobra en `C:` y en `D:` | El repositorio está en `C:\Users\surib\Proyectos\e2e_chat`. |
 
-El repositorio está en `C:\Users\surib\Proyectos\Project_Signal`, una ruta sin espacios ni tildes, y los cuatro planes viven en su carpeta `Planes/`. En ese computador viven además, fuera de Git, los registros (`logs/`), el estado robado (`robado/`) y los registros del mejor ensayo (`ensayo/`).
+El repositorio está en `C:\Users\surib\Proyectos\e2e_chat`, una ruta sin espacios ni tildes, y los cuatro planes viven en su carpeta `Planes/`. En ese computador viven además, fuera de Git, los registros (`logs/`), el estado robado (`robado/`) y los registros del mejor ensayo (`ensayo/`).
 
 ### 4.6 Capas
 
@@ -233,7 +233,7 @@ Regla: ningún módulo del núcleo importa nada de las otras dos capas. El ataca
 Cada archivo lleva el nombre de quien lo escribe.
 
 ```
-Project_Signal/               # C:\Users\surib\Proyectos\Project_Signal on Eve's computer
+e2e_chat/                     # C:\Users\surib\Proyectos\e2e_chat on Eve's computer
   README.md                   # how to install, connect and run each part (Santiago)
   requirements.txt            # pinned dependencies (Santiago)
   pyproject.toml              # ruff and pytest settings (Santiago)
@@ -293,7 +293,7 @@ Project_Signal/               # C:\Users\surib\Proyectos\Project_Signal on Eve's
     capturas/                 # Wireshark captures and screenshots
 ```
 
-Quedan fuera de Git, en `.gitignore`: `.venv/`, `state/` (el estado de cada cliente), `logs/` (los registros de Eve), `robado/`, `ensayo/` y las cachés de Python, `pytest` y `ruff`. Como el repositorio es público, esta regla es de seguridad: un `state/` subido publicaría las claves privadas de Alice y de Bob, y un `logs/`, el tráfico grabado de un ensayo.
+Quedan fuera de Git, en `.gitignore`: `.venv/`, `state/` y `state-*/` (el estado de cada cliente), `logs/` y `logs-*/` (los registros de Eve), `robado/`, `ensayo/`, las capturas `.pcapng` salvo las de `docs/capturas/` y las cachés de Python, `pytest` y `ruff`. Como el repositorio es público, esta regla es de seguridad: un `state/` subido publicaría las claves privadas de Alice y de Bob, y un `logs/`, el tráfico grabado de un ensayo.
 
 ## 5. Contrato entre módulos
 
@@ -397,6 +397,7 @@ class PreKeyBundle:
 
 class PreKeyStore:
     """Private halves of the owner's prekeys. Lives only on the owner's device."""
+    def __init__(self) -> None: ...  # empty store, counters at 1
     def new_signed_prekey(self, identity: IdentityKeyPair) -> tuple[int, bytes, bytes]: ...  # (id, public, signature)
     def current_signed_prekey_id(self) -> int: ...
     def public_signed_prekey(self) -> tuple[int, bytes, bytes]: ...   # current (id, public, signature)
@@ -410,6 +411,8 @@ class PreKeyStore:
     @classmethod
     def from_dict(cls, data: dict) -> "PreKeyStore": ...
 ```
+
+`PreKeyStore()` se crea sin argumentos, vacío; así lo crea el cliente desde el paso Santiago 8. Se confirma en la sesión de contrato (Común 1).
 
 ### 5.4 Saludo inicial (`x3dh.py`)
 
@@ -635,7 +638,7 @@ Valores de `reason`, que el panel muestra como explicación de cada resultado: `
 
 ### 5.11 Sesión falsa (`fake_session.py`, Santiago)
 
-Implementa la interfaz de `Session` sin criptografía: `encrypt` pone el texto plano en base64 con el prefijo `FAKE:` y un encabezado con contadores. Con ella Santiago prueba a Eve y los clientes desde el principio, sin esperar la sesión de Daniel, como prevé la propuesta, y cuando esta llega (paso Santiago 13) la sustituye por la real cambiando una sola importación.
+Implementa la interfaz de `Session` sin criptografía: el texto cifrado es el texto plano con el prefijo `FAKE:`, y el encabezado mide $40$ bytes como el real, con una clave de trinquete falsa que cambia en cada cambio de turno y los contadores del algoritmo real, claves saltadas incluidas. Con ella Santiago prueba a Eve y los clientes desde el principio, sin esperar la sesión de Daniel, como prevé la propuesta, y cuando esta llega (paso Santiago 13) la sustituye por la real cambiando una sola importación. El detalle está en la sección 7 de su plan.
 
 ### 5.12 Intermediario (`mitm.py`, Daniel)
 
@@ -1169,7 +1172,7 @@ El público ve la pantalla de Eve; Daniel (Alice) y Juan (Bob) leen en voz alta 
 
 ## 9. Orden de trabajo
 
-El trabajo no tiene calendario: cada integrante sigue sus pasos en orden, al ritmo que quiera, y puede hacer toda su parte de seguido. Solo obligan a esperar las dependencias de la sección 9.3: un paso que necesita algo de otro integrante no se cierra hasta que eso está en `main`, y mientras tanto se puede adelantar el siguiente contra el contrato.
+El trabajo no tiene calendario: cada integrante sigue sus pasos en orden, al ritmo que quiera, y puede hacer toda su parte de seguido. Solo obligan a esperar las dependencias de la sección 9.3: un paso que necesita algo de otro integrante no se cierra hasta que eso está en `main`, y mientras tanto se puede adelantar el siguiente contra el contrato. Lo que ya está hecho se resume en la sección 9.6.
 
 Cada paso se nombra con su serie y su número: «Común 1» es el primero de los que se hacen entre los tres, «Daniel 3» el tercero de Daniel, y así «Juan 6» y «Santiago 13». Los pasos comunes están en la sección 9.1; los de cada integrante, con su detalle, en la sección «Tus pasos en orden» de su plan.
 
@@ -1220,6 +1223,7 @@ Las entregas que otro espera. Quien entrega avisa en el grupo cuando su trabajo 
 | Daniel 9 | `mitm.py` | Santiago, para `swap-bundle` (Santiago 16); Juan, para `test_mitm.py` (Juan 12) |
 | Juan 10 | `mirror.py` | Santiago, para el atacante (Santiago 14) |
 | Juan 11 | `baselines.py` | Santiago, para la comparación del panel (Santiago 15) |
+| Juan 13 | `test_server.py` | Santiago, para cerrar Eve (Santiago 16) |
 | Santiago 13, Santiago 15 y Santiago 16 | Los clientes con la sesión real, el atacante y el panel, fase 1 | Juan, para las pruebas de los clientes, de la integración, del atacante y del panel (Juan 14 y Juan 15) |
 
 ### 9.4 Reglas de trabajo
@@ -1236,6 +1240,27 @@ Las entregas que otro espera. Quien entrega avisa en el grupo cuando su trabajo 
 3. Duración y formato de la presentación de $60$ puntos; si la demostración en vivo es obligatoria y si el salón permite usar un hotspot propio.
 4. Extensión y formato del informe; fecha de entrega de cada parte.
 5. Si acepta AES-GCM en lugar de la recomendación de la especificación (desviación D2) y las dos claves de identidad (D1).
+
+### 9.6 Lo que ya está en `main`
+
+Santiago adelantó sus pasos contra el contrato y los probó con sustitutos de los módulos de Daniel que no están en el repositorio. Al compartirlo, el 6 de diciembre de 2026, `main` tiene esto:
+
+| Paso | Qué hay en `main` | Lo que falta para cerrarlo |
+|---|---|---|
+| Santiago 1 y Santiago 2 | El esqueleto, `install.ps1`, `echo_check.py`; Wireshark instalado | Invitar a Daniel y a Juan como colaboradores |
+| Santiago 3 y Santiago 4 | `protocol.py` completo, `demo/guion.json` y las firmas de la sección 5.17 | `errors.py` (Común 1) |
+| Santiago 5 a Santiago 7 | `fake_session.py` y `server.py` completo, salvo `swap-bundle` | `encoding.py` y `keys.py` (Daniel 3 y Daniel 4) |
+| Santiago 8 a Santiago 10 | `client.py` completo con `FakeSession`: estado, reglas R1 a R3, consola y `/safety` | `keys.py` y `fingerprint.py` (Daniel 4 y Daniel 6) |
+| Santiago 11 y Santiago 12 | `dashboard.py` completo y el panel 1 | Revisar `session.py` y `mitm.py` (Daniel 8 y Daniel 9) |
+| Santiago 15, parte del panel | Los paneles 2 y 5 | `attacker.py` sigue en `raise NotImplementedError` hasta el espejo y la comparación (Juan 10 y Juan 11) |
+| Santiago 16 | `--evil swap-bundle` en `server.py` y el panel 6 | `mitm.py` y la sesión real (Daniel 8 y Daniel 9), `test_server.py` (Juan 13) y Wireshark en la red |
+
+Faltan enteros Santiago 13, 14, 17 y 18. Para Daniel y Juan, esto significa:
+
+- **Hasta que lleguen los módulos de Daniel, el código de Santiago no se puede importar ni correr**: `protocol.py` importa `errors`; `fake_session.py`, `server.py` y `client.py` además `encoding` y `keys`; `client.py` también `fingerprint`; y `server.py` importa `session` y `mitm` solo con `--evil swap-bundle`. `install.ps1` funciona igual, porque todavía no hay pruebas.
+- **Ese código ya usa los nombres del contrato tal cual** (secciones 5.1, 5.3, 5.6, 5.7 y 5.12): cambiar una firma de esas secciones obliga a cambiar también el código de Santiago.
+- **Lo que el contrato no fijaba, Santiago lo decidió y lo escribió en su plan**, en las secciones 8 (Eve), 9 (clientes) y 11 (panel), bajo «Criterios fijados en el paso Santiago N». Las pruebas de Juan (Juan 13 a Juan 15) los comprueban; si una prueba pide otra cosa, se habla antes de cambiar el código o la prueba.
+- **En la sesión de contrato (Común 1) se confirman los puntos que el código ya usa**: `victim` en `RelayServer` y `source` en los eventos del panel (sección 5.17), el vaciado de `seen_msg_ids` con una Eve nueva (sección 5.15) y `PreKeyStore()` sin argumentos (sección 5.3).
 
 ## 10. Informe y presentación
 
