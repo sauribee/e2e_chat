@@ -119,9 +119,11 @@ class RelayServer:
             # without a close frame; a clean close just ends the loop above.
             pass
         finally:
-            if user is not None:
-                if self.connections.get(user) is websocket:
-                    del self.connections[user]  # a newer connection of user stays
+            # Only the current connection of user is removed and logged. One replaced by a
+            # newer connection of the same user (a client back before Eve noticed the old
+            # one was gone) closes silently: the panel would show a connected user offline.
+            if user is not None and self.connections.get(user) is websocket:
+                del self.connections[user]
                 self.log.write("disconnected", user=user)
 
     async def _on_hello(self, websocket: ServerConnection, message: dict) -> str:

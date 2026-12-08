@@ -365,7 +365,7 @@ Eve como servidor. El diseño está en la sección 6.7 del maestro, y las firmas
 | `forged_for` | Conjunto de usuarios a quienes Eve entregó el paquete falso (escena del intermediario). |
 | `fake` | La `mitm.FakeIdentity` de Daniel, solo si `evil` es `"swap-bundle"`. |
 
-**`handler(websocket)`**: un bucle `async for raw in websocket`, `decode_message`, y un despacho por tipo a métodos `_on_hello`, `_on_register`, `_on_upload_prekeys`, `_on_fetch_bundle`, `_on_fetch_identity`, `_on_send` y `_on_ack`. Una `ProtocolError` se contesta con `{"type": "error", "reason": ...}` y la conexión sigue. Al cerrarse la conexión, se quita de `connections` y se registra `disconnected`.
+**`handler(websocket)`**: un bucle `async for raw in websocket`, `decode_message`, y un despacho por tipo a métodos `_on_hello`, `_on_register`, `_on_upload_prekeys`, `_on_fetch_bundle`, `_on_fetch_identity`, `_on_send` y `_on_ack`. Una `ProtocolError` se contesta con `{"type": "error", "reason": ...}` y la conexión sigue. Al cerrarse la conexión vigente de un usuario, se quita de `connections` y se registra `disconnected`; una conexión ya reemplazada por otra más nueva del mismo usuario se cierra sin registrar nada.
 
 **Cada tipo de mensaje**:
 
@@ -394,13 +394,14 @@ python -m e2echat.server [--host 127.0.0.1] [--port 8765] [--log logs/server_log
 
 **Comprobación a mano** antes de los clientes (paso Santiago 6): con Eve arrancada, en dos consolas de Python, dos conexiones con `connect`, un `hello` de cada una, un `send` de una a la otra y el `ack`; después, abrir `logs\server_log.jsonl` y ver los eventos.
 
-**Criterios fijados en el paso Santiago 16** (`swap-bundle`, adelantado contra el contrato antes que `mitm.py`):
+**Criterios fijados en el paso Santiago 16** (`swap-bundle`, adelantado contra el contrato antes que `mitm.py`, y lo que encontró `test_server.py`):
 
 - `session` y `mitm` se importan solo con `--evil swap-bundle`, dentro de `RelayServer`: el resto de Eve corre sin ellos. Si faltan, la línea de órdenes dice qué módulo falta (pasos Daniel 8 y 9) y sale con código $1$, sin traza y sin crear el registro.
 - Quien pide el paquete de la víctima y no es ella recibe `fake.bundle()` y entra en `forged_for`. `fetch_identity` de la víctima, pedida por otro, da la identidad falsa aunque quien la pida no esté en `forged_for`. La víctima siempre recibe lo suyo.
 - El paquete falso no toca las preclaves reales de la víctima: `bundle_served` lleva el identificador de la preclave falsa, en `one_time_prekeys_left` las reales que le quedan a la víctima y `forged` verdadero. La víctima no recibe `prekeys_low` por él.
 - `drop` va primero: un mensaje perdido no se lee. Un mensaje para la víctima de alguien de `forged_for` no se encola ni se entrega, y `mitm_read` lleva solo `msg_id` y `plaintext`, con el carácter de reemplazo en los bytes que no son UTF-8. Si `fake.read` falla, Eve lo escribe en su terminal, contesta `ok` igual y sigue; no hay evento.
 - Al arrancar, Eve imprime «Suplanta a bob (swap-bundle).».
+- Hallazgo de Juan al revisar a Eve (Juan 13): solo la conexión vigente de un usuario registra `disconnected` al cerrarse. Si un cliente vuelve antes de que Eve note que la conexión vieja se cayó (un portátil que sale del hotspot tarda en detectarse), el `hello` nuevo la reemplaza, y cuando la vieja por fin se cierra no registra nada: si lo hiciera, el panel 1 mostraría fuera de línea a un usuario conectado.
 
 ## 9. `client.py`
 
