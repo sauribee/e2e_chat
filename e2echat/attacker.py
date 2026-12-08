@@ -3,8 +3,7 @@
 Eve replays the stolen state of the victim over the traffic recorded in server_log.jsonl.
 The decryption logic is Juan's PassiveMirror (mirror.py): this module reads the log,
 loads the stolen state, tells the mirror what it needs and writes what Eve could read.
-The comparison columns come from Juan's baselines.py, imported only with a script, so
-the attacker runs as soon as the mirror exists (steps Juan 10 and Juan 11).
+The comparison columns come from Juan's baselines.py, imported only with a script.
 
 Command line, from the repository root:
 
@@ -363,14 +362,6 @@ def main(argv: list[str] | None = None) -> None:
             _follow_from_console(args)
         else:
             _print_recorded(args)
-    except ModuleNotFoundError as exc:
-        if exc.name != "e2echat.baselines":
-            raise
-        print(
-            "--comparison necesita la comparación de Juan, baselines.py (paso Juan 11).",
-            file=sys.stderr,
-        )
-        sys.exit(1)
     except (OSError, ValueError) as exc:
         print(exc, file=sys.stderr)
         sys.exit(1)

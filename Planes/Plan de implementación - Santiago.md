@@ -491,7 +491,7 @@ python -m e2echat.attacker --state robado/bob.json --log logs/server_log.jsonl -
 
 **Criterios fijados en el paso Santiago 15** (la parte del atacante, adelantada con un sustituto de la comparación):
 
-- `baselines` se importa solo con `--comparison`, así que Santiago 14 se cierra con el espejo (Juan 10) sin esperar la comparación (Juan 11). Con `--comparison` y sin `baselines.py`, la línea de órdenes lo dice y sale con código $1$.
+- `baselines` se importa solo con `--comparison`: sin comparación, el atacante no la necesita.
 - El `victim` y el `peer` del guion tienen que ser los de `--victim` y `--peer`, o sus etiquetas no casarían con el registro: si no, `ValueError` y no se escribe nada.
 - Los dos `baseline` de una etiqueta, `static` y después `symmetric`, van justo después de su `attempt`. Pasado el mensaje $14$ no hay etiqueta ni `baseline`. Un mensaje sin `attempt`, por su encabezado, conserva sus `baseline`.
 - `--out` y `--comparison` solo van con `--follow`: sin él, el atacante solo imprime.
