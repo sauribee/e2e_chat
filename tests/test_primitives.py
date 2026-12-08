@@ -238,8 +238,7 @@ def test_only_primitives_imports_cryptography():
     offenders = [
         path.relative_to(PACKAGE).as_posix()
         for path in sorted(PACKAGE.rglob("*.py"))
-        if path.name != "primitives.py"
-        and _imports_cryptography(path.read_text(encoding="utf-8"))
+        if path.name != "primitives.py" and _imports_cryptography(path.read_text(encoding="utf-8"))
     ]
     assert offenders == []
     assert _imports_cryptography((PACKAGE / "primitives.py").read_text(encoding="utf-8"))
