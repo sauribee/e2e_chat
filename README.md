@@ -4,15 +4,15 @@ Chat cifrado de extremo a extremo tipo Signal, en Python, con X3DH y el doble tr
 
 ## Estado
 
-El repositorio se arma por pasos, y por ahora faltan los módulos criptográficos de Daniel y de Juan. El panel corre ya, porque solo usa la biblioteca estándar. Lo demás necesita, además de lo que ya está en `main`:
+El repositorio se arma por pasos, y por ahora faltan los módulos criptográficos de Daniel; los de Juan (`envelope.py`, `ratchet.py`, `mirror.py` y `baselines.py`) ya están. El panel corre ya, porque solo usa la biblioteca estándar. Lo demás necesita, además de lo que ya está en `main`:
 
 | Parte | Necesita |
 |---|---|
 | Eve, el servidor | `errors.py` (Común 1) y `encoding.py` (Daniel 3) |
 | Los clientes | lo de Eve, `keys.py` (Daniel 4) y `fingerprint.py` (Daniel 6); usan la sesión falsa `fake_session.py` hasta el paso Santiago 13 |
 | `--evil swap-bundle` | `session.py` (Daniel 8) y `mitm.py` (Daniel 9) |
-| El atacante | lo de Eve, `envelope.py` (Juan 4), `session.py` (Daniel 8) y `mirror.py` (Juan 10); con `--comparison`, además `baselines.py` (Juan 11) |
-| Las pruebas de `tests/` | las escribe Juan (pasos Juan 3 a Juan 15) |
+| El atacante | lo de Eve, `primitives.py` (Daniel 3), que usan los módulos de Juan, y `session.py` (Daniel 8) |
+| Las pruebas de `tests/` | los módulos de Daniel: hasta entonces `pytest` se detiene al recolectarlas e `install.ps1` termina con error después de instalar. Las escribe Juan (pasos Juan 3 a Juan 15) |
 
 Esta sección se quita cuando todo esté en `main`.
 

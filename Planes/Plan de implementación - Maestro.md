@@ -1247,7 +1247,7 @@ Santiago adelantó sus pasos contra el contrato y los probó con sustitutos de l
 
 | Paso | Qué hay en `main` | Lo que falta para cerrarlo |
 |---|---|---|
-| Santiago 1 y Santiago 2 | El esqueleto, `install.ps1`, `echo_check.py`; Wireshark instalado | Invitar a Daniel y a Juan como colaboradores |
+| Santiago 1 y Santiago 2 | El esqueleto, `install.ps1`, `echo_check.py`; Wireshark instalado; Daniel y Juan ya son colaboradores | Nada: cerrados |
 | Santiago 3 y Santiago 4 | `protocol.py` completo, `demo/guion.json` y las firmas de la sección 5.17 | `errors.py` (Común 1) |
 | Santiago 5 a Santiago 7 | `fake_session.py` y `server.py` completo, salvo `swap-bundle` | `encoding.py` y `keys.py` (Daniel 3 y Daniel 4) |
 | Santiago 8 a Santiago 10 | `client.py` completo con `FakeSession`: estado, reglas R1 a R3, consola y `/safety` | `keys.py` y `fingerprint.py` (Daniel 4 y Daniel 6) |
