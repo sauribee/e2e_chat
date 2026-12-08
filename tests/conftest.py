@@ -121,18 +121,45 @@ class RelayInfo(NamedTuple):
 
 
 @pytest.fixture
-async def relay(tmp_path):
-    """A RelayServer on 127.0.0.1, port 0, logging to tmp_path; gives (url, log_path)."""
+async def make_relay(tmp_path):
+    """Factory of Eves on 127.0.0.1, each on a free port and with her own log in tmp_path.
+
+    make_relay(**options) passes options (drop, shuffle, evil, victim) to RelayServer
+    (section 5.17 of the master plan) and gives a RelayInfo. The first Eve logs to
+    tmp_path/"server_log.jsonl", the next ones to "server_log-2.jsonl" and so on. At
+    teardown every Eve stops, her handlers finish and then her log is closed.
+    """
     from e2echat.server import RelayServer, start
 
-    log_path = tmp_path / "server_log.jsonl"
-    server = await start(RelayServer(log_path), "127.0.0.1", 0)
-    port = server.sockets[0].getsockname()[1]
+    started = []
+
+    async def _make(**options) -> RelayInfo:
+        number = len(started) + 1
+        name = "server_log.jsonl" if number == 1 else f"server_log-{number}.jsonl"
+        log_path = tmp_path / name
+        relay_server = RelayServer(log_path, **options)
+        try:
+            server = await start(relay_server, "127.0.0.1", 0)
+        except BaseException:
+            relay_server.log.close()
+            raise
+        started.append((server, relay_server))
+        port = server.sockets[0].getsockname()[1]
+        return RelayInfo(f"ws://127.0.0.1:{port}", log_path)
+
     try:
-        yield RelayInfo(f"ws://127.0.0.1:{port}", log_path)
+        yield _make
     finally:
-        server.close()
-        await server.wait_closed()
+        for server, relay_server in reversed(started):
+            server.close()
+            await server.wait_closed()  # the handlers log "disconnected" before this returns
+            relay_server.log.close()
+
+
+@pytest.fixture
+async def relay(make_relay):
+    """A RelayServer on 127.0.0.1, port 0, logging to tmp_path; gives (url, log_path)."""
+    return await make_relay()
 
 
 @pytest.fixture
