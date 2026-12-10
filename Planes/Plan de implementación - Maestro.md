@@ -1189,7 +1189,7 @@ Cada paso se nombra con su serie y su número: «Común 1» es el primero de los
 |---|---|---|
 | Común 1 | **Sesión de contrato** (los tres juntos). Se pensó para producir la versión 1 del contrato antes que el código: `errors.py`, los módulos con sus firmas, sus docstrings y los cuerpos en `raise NotImplementedError`, las tablas de las secciones 5.8 y 5.9, el formato del estado (5.15), `demo/guion.json` (5.16) y los puntos de entrada (5.17). Como el código llegó antes, la sesión repasa la sección 5 contra el código de `main`, confirma los puntos que el código añadió (sección 9.6) y comprueba que `pytest` corre entero en los tres computadores. Se etiqueta `contrato-v1` en Git. | Los tres computadores listos (Daniel 1, Juan 1 y Santiago 1), las lecturas (Daniel 2, Juan 2 y Santiago 2) y lo que Santiago prepara para la sesión (Santiago 3) |
 | Común 2 | Reunión con el profesor, con las preguntas de la sección 9.5. | Común 1, para llevar el contrato |
-| Común 3 | **Primer ensayo de red**: los tres en el hotspot; Alice y Bob conversan a través de Eve, todavía con `FakeSession`, y prueban `/safety`. | Los clientes con `FakeSession` (Santiago 10) y los números de seguridad (Daniel 6) |
+| Común 3 | **Primer ensayo de red**: los tres en el hotspot; Alice y Bob conversan a través de Eve con la sesión real, que los clientes usan desde Santiago 13, y prueban `/safety`. | Los clientes con la sesión real (Santiago 13) y los números de seguridad (Daniel 6) |
 | Común 4 | **Primer ensayo completo** en los tres computadores, con el guion de la sección 8.2 y el panel; Santiago guarda los registros en `ensayo/`. | La sesión real en los clientes (Daniel 10 y Santiago 13), el atacante (Santiago 15), la escena del intermediario y el panel, fase 1 (Daniel 12 y Santiago 16) |
 | Común 5 | Segundo ensayo completo; ensayo del montaje de un computador (sección 8.4); video de respaldo con el panel en modo de repetición. | Común 4 |
 | Común 6 | **Congelamiento del núcleo**: desde aquí solo se corrigen errores. | Común 5 y todas las pruebas de Juan (Juan 15) en verde en los tres computadores |
@@ -1204,7 +1204,7 @@ Cuatro hitos marcan el avance del grupo, en este orden y sin fecha.
 | Hito | Se alcanza cuando | Pasos que lo cierran |
 |---|---|---|
 | 1. Contrato congelado | Las interfaces, los formatos de bytes, el protocolo de red y los eventos del panel están acordados y en el repositorio con la etiqueta `contrato-v1`; los vectores RFC pasan; `pytest` corre en los tres computadores. | Común 1, Juan 3 y Daniel 3 |
-| 2. Criptografía en un proceso | Alice y Bob conversan con X3DH, el doble trinquete y los números de seguridad reales, con mensajes desordenados y perdidos, sin red; y, por la red, a través de Eve con `FakeSession` en los tres computadores. | Daniel 8, Juan 9 y Común 3 |
+| 2. Criptografía en un proceso | Alice y Bob conversan con X3DH, el doble trinquete y los números de seguridad reales, con mensajes desordenados y perdidos, sin red; y, por la red, a través de Eve en los tres computadores, ya con la sesión real. | Daniel 8, Juan 9 y Común 3 |
 | 3. Sistema completo | La demostración completa corre en los tres computadores con el panel, fase 1; el atacante produce su tabla y hay captura en Wireshark. Se congela el núcleo. | Común 4, Común 5 y Común 6 |
 | 4. Entrega | Informe, diapositivas, segunda fase del panel y dos ensayos completos cronometrados, el segundo con los bloques rotados. | Santiago 17, Daniel 15, Juan 17, Santiago 18, Común 8 y Común 9 |
 

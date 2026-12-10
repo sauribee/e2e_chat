@@ -480,7 +480,7 @@ Los pasos van en orden, pero sin fechas: puedes hacerlos de seguido, a tu ritmo.
 | Daniel 5 | `x3dh.py`: constantes, `kdf_x3dh`, `associated_data`, `InitialHeader`, `x3dh_initiate` y `x3dh_respond`, hasta que pase `test_x3dh.py` | Daniel 4 y `test_x3dh.py` (Juan 5) | **`x3dh` en `main`** |
 | Daniel 6 | `fingerprint.py`, con el vector de libsignal | `test_fingerprint.py` (Juan 5) | **`fingerprint` en `main`** |
 | Daniel 7 | `session.py`: `WireMessage`, `start`, `encrypt`, `accept`, `decrypt`, `matches_initial`, `to_dict` y `from_dict`; prueba a mano en un proceso: Alice y Bob conversan con X3DH y el doble trinquete reales | Daniel 5, el sobre (Juan 4) y el trinquete (Juan 6) | La conversación en un proceso funciona |
-| Común 3 | Primer ensayo de red con Santiago y Juan, en el hotspot y todavía con `FakeSession`: llevas tu portátil (sección 14) | Daniel 6 y los clientes de Santiago (Santiago 10) | Tu portátil habla con Eve |
+| Común 3 | Primer ensayo de red con Santiago y Juan, en el hotspot y con la sesión real, que los clientes usan desde Daniel 10: llevas tu portátil (sección 14) | Daniel 6 y los clientes con la sesión real (Daniel 10) | Tu portátil habla con Eve |
 | Daniel 8 | Con Juan (su paso Juan 9), `test_session.py` en verde | Daniel 7 | **`session` en `main`**; con Común 3, el hito 2 |
 | Daniel 9 | `mitm.py` | Daniel 8 | **`mitm` en `main`** |
 | Daniel 10 | Con Santiago (su paso Santiago 13), cambias `FakeSession` por la sesión real en los clientes y repasan el guion en un solo computador | Daniel 8 | Alice y Bob conversan con criptografía real |

@@ -512,7 +512,7 @@ Los pasos van en orden, pero sin fechas: puedes hacerlos de seguido, a tu ritmo.
 | Juan 6 | `ratchet.py`: `kdf_rk` y `kdf_ck`; `DoubleRatchet` con su estado, `init_alice`, `init_bob`, `encrypt`, `decrypt_explained`, `_skip_message_keys`, `_dh_ratchet`, `_copy` y `_commit`; `to_dict`, `from_dict`, `summary` y las pruebas básicas de `test_ratchet.py` | Juan 4 | **`ratchet` en `main`** |
 | Juan 7 | `test_ratchet.py` completo, con los topes y la edad de las claves saltadas | Juan 6 | |
 | Juan 8 | `test_ratchet_delivery.py` con sus $300$ semillas | Juan 6 | |
-| Común 3 | Primer ensayo de red con Santiago y Daniel, en el hotspot y todavía con `FakeSession`: llevas tu portátil (sección 12) | Los clientes de Santiago (Santiago 10) | Tu portátil habla con Eve |
+| Común 3 | Primer ensayo de red con Santiago y Daniel, en el hotspot y con la sesión real, que los clientes usan desde Santiago 13: llevas tu portátil (sección 12) | Los clientes con la sesión real (Santiago 13) | Tu portátil habla con Eve |
 | Juan 9 | Con Daniel (su paso Daniel 8), `test_session.py` y la prueba en un proceso | La sesión de Daniel (Daniel 7) | Con Común 3, el hito 2 |
 | Juan 10 | `mirror.py` y `test_mirror.py` | La sesión en `main` (Daniel 8) | **`mirror` en `main`** |
 | Juan 11 | `baselines.py`: las dos sesiones, `load_script`, `run_comparison` y `test_baselines.py` | Daniel 8 | **`baselines` en `main`** |

@@ -273,7 +273,7 @@ Tiene que imprimir `ping`. Si falla, se mira el *changelog* de `websockets` ante
 | `protocol.py` | Santiago 4 | Eve, clientes, atacante, panel | Maestro, 5.8 y 5.9 |
 | `fake_session.py` | Santiago 5 | Tus clientes hasta la sesión real | Maestro, 5.11 |
 | `server.py` | **Santiago 7** | Clientes, pruebas de Juan (Juan 13) | Maestro, 5.17 y 6.7 |
-| `client.py` con `FakeSession` | **Santiago 10** | Primer ensayo de red (Común 3) | Maestro, 5.17 y 6.8 |
+| `client.py` con `FakeSession` | **Santiago 10** | Tus pruebas en un computador hasta la sesión real (Santiago 13) | Maestro, 5.17 y 6.8 |
 | `client.py` con la sesión real | **Santiago 13** | Todo; pruebas de Juan (Juan 14) | Maestro, 5.6 |
 | `attacker.py` | **Santiago 15** | El panel; pruebas de Juan (Juan 15) | Maestro, 5.17 y 6.9 |
 | `--evil swap-bundle` | **Santiago 16** | La escena del intermediario (Daniel 12) | Maestro, 6.6 |
@@ -641,7 +641,7 @@ Get-NetIPAddress -InterfaceAlias "Wi-Fi" -AddressFamily IPv4
 
 **4. Arrancar Eve** en todas las interfaces y pedir a Daniel y a Juan que prueben `Test-NetConnection` con esa dirección y el puerto `8765`.
 
-**El primer ensayo de red es el paso Común 3**, con `FakeSession`: los tres en el hotspot, Alice y Bob conversan a través de Eve. Es parte del hito 2. Si falla, se diagnostica en este orden: la dirección, el perfil de red, la regla del cortafuegos y, por último, el aislamiento de clientes del teléfono (algunos hotspots lo activan; se busca en sus ajustes).
+**El primer ensayo de red es el paso Común 3**, con la sesión real, que los clientes usan desde Santiago 13: los tres en el hotspot, Alice y Bob conversan a través de Eve. Es parte del hito 2. Si falla, se diagnostica en este orden: la dirección, el perfil de red, la regla del cortafuegos y, por último, el aislamiento de clientes del teléfono (algunos hotspots lo activan; se busca en sus ajustes).
 
 ## 13. Wireshark
 
@@ -702,7 +702,7 @@ Los pasos van en orden, pero sin fechas: puedes hacerlos de seguido, a tu ritmo.
 | Santiago 8 | `client.py`: estado, guardado atómico, `connect` con registro, tarea receptora | Santiago 7 y `keys.py` (Daniel 4) | |
 | Santiago 9 | `client.py`: `send_text`, `_on_deliver` con R1 a R3, avisos | Santiago 8 | |
 | Santiago 10 | `client.py`: consola y órdenes, con `/safety`; reinicio de los dos clientes en un computador | Santiago 9 y `fingerprint.py` (Daniel 6) | **`client` con `FakeSession` en `main`** |
-| Común 3 | **Primer ensayo de red** en el hotspot con Daniel y Juan, con `FakeSession` | Santiago 10 | Con la integración en un proceso (Daniel 8 y Juan 9), el hito 2 |
+| Común 3 | **Primer ensayo de red** en el hotspot con Daniel y Juan, con la sesión real | Santiago 13 | Con la integración en un proceso (Daniel 8 y Juan 9), el hito 2 |
 | Santiago 11 | `dashboard.py`: rutas, SSE, `iter_events`; el esqueleto de la página | Santiago 4 | |
 | Santiago 12 | Panel 1, la línea de tiempo, con datos de `FakeSession`; revisas el `session.py` y el `mitm.py` de Daniel | Santiago 11, Daniel 8 y Daniel 9 | |
 | Santiago 13 | Con Daniel (su paso Daniel 10), la sesión real en los clientes; el guion completo en un computador | `session.py` (Daniel 8) | **Criptografía real de punta a punta** |
