@@ -20,7 +20,8 @@ from pathlib import Path
 
 import pytest
 
-from e2echat.dashboard import iter_events, make_server, replay_events
+from e2echat import dashboard
+from e2echat.dashboard import iter_events, main, make_server, replay_events
 
 ROOT = Path(__file__).resolve().parent.parent
 PAGE_DIR = ROOT / "dashboard"
@@ -175,23 +176,68 @@ def test_iter_events_follow(tmp_path):
     assert found.empty()
 
 
+def test_iter_events_follow_sorts_each_read(tmp_path):
+    """With follow, the new lines of one read come in time order among themselves."""
+    server, attack = tmp_path / SERVER_LOG, tmp_path / ATTACK_LOG
+    write_log(server, SERVER_EVENTS[:1])
+    with consuming(iter_events([server, attack], follow=True), count=3) as found:
+        assert names([take(found)]) == [("server", "s1")]
+        # Right after a read, both lines land well inside the next 0.2 s. The attacker's
+        # log is read first, so its later event would come first without the sort.
+        append(server, line({"time": at(4), "event": "delivered", "msg_id": 1, "n": "s2"}))
+        append(attack, line({"time": at(5), "event": "state_loaded", "victim": "bob", "n": "a1"}))
+        assert names([take(found), take(found)]) == [("server", "s2"), ("attack", "a1")]
+
+
+def test_iter_events_attempt_never_before_its_stored(tmp_path, monkeypatch):
+    """An attempt never comes before its stored, because each read starts with attack_log.
+
+    Eve writes the stored and the attacker its attempt right after the first read of a
+    round, the worst moment: read in the other order, the attempt would come a round
+    before its stored. The hook goes on the reader of one log, which the panel keeps
+    private; the paths are passed in the order of the contract, Eve's log first.
+    """
+    server, attack = tmp_path / SERVER_LOG, tmp_path / ATTACK_LOG
+    write_log(server, SERVER_EVENTS[:1])
+    write_log(attack, ATTACK_EVENTS[:1])
+    original_read = dashboard._Tail.read
+    reads = []
+
+    def read_then_write(self) -> list[dict]:
+        events = original_read(self)
+        reads.append(self.source)
+        if len(reads) == 3:  # the first read of the second round
+            append(server, line({"time": at(1), "event": "stored", "msg_id": 1, "n": "s2"}))
+            append(attack, line({"time": at(1), "event": "attempt", "msg_id": 1, "n": "a2"}))
+        return events
+
+    monkeypatch.setattr(dashboard._Tail, "read", read_then_write)
+    with consuming(iter_events([server, attack], follow=True), count=4) as found:
+        events = [take(found) for _ in range(4)]
+    assert names(events) == [("server", "s1"), ("attack", "a1"), ("server", "s2"), ("attack", "a2")]
+
+
 # ------------------------------------------------------------------ replay
 
 
 def test_replay_keeps_order(logs):
     """The rehearsal comes in time order, with the gaps between events divided by speed."""
     speed = 10.0
-    start = time.monotonic()
+    # perf_counter, not monotonic: on Windows, Python 3.12 builds monotonic() on
+    # GetTickCount64, which moves in ticks of 1/64 s, coarser than the tolerance. The
+    # panel times its own sleeps with monotonic(), so an event may still come up to one
+    # tick early: hence 0.02 s.
+    start = time.perf_counter()
     arrivals = []
     events = []
     for event in replay_events(logs, speed):
-        arrivals.append(time.monotonic() - start)
+        arrivals.append(time.perf_counter() - start)
         events.append(event)
     assert names(events) == EXPECTED_ORDER
     # Seconds after the first event, by hand: s1 0, a1 0.5, s2 1, s3 1, a2 1, a3 2, s4 3.
     expected = [0, 0.5, 1, 1, 1, 2, 3]
     for name, arrival, due in zip(EXPECTED_ORDER, arrivals, expected, strict=True):
-        assert arrival >= due / speed - 0.01, name
+        assert arrival >= due / speed - 0.02, name
     assert arrivals[-1] < 3 / speed + 1.0  # the gaps do not add up
 
 
@@ -392,3 +438,46 @@ def test_make_server_refuses_taken_port(logs, start_panel):
     server = start_panel(logs)
     with pytest.raises(OSError):
         make_server(logs, ROOT / "demo" / "guion.json", port=port_of(server))
+
+
+def test_requests_are_not_logged(logs, start_panel, capfd):
+    """The panel's terminal does not print a line for each request, served or not."""
+    server = start_panel(logs)
+    capfd.readouterr()
+    for path in ("/", "/panel.js", "/no-existe"):
+        with get(port_of(server), path) as response:
+            assert response.status in (200, 404)
+            if response.status == 200:
+                response.body()
+    time.sleep(QUIET)
+    assert capfd.readouterr() == ("", "")
+
+
+# ------------------------------------------------------------------ the command line
+
+
+@pytest.mark.parametrize(
+    "case", ["missing-script", "replay-without-server-log", "speed-zero", "taken-port"]
+)
+def test_command_line_errors_exit_with_one(logs, tmp_path, start_panel, capsys, case):
+    """What keeps the panel from starting is said at the terminal, with exit code 1."""
+    script = str(ROOT / "demo" / "guion.json")
+    argv = {
+        "missing-script": ["--logs", str(logs), "--script", str(tmp_path / "no-existe.json")],
+        "replay-without-server-log": ["--script", script, "--replay", str(tmp_path / "vacia")],
+        "speed-zero": ["--script", script, "--replay", str(logs), "--speed", "0"],
+        "taken-port": [
+            "--logs",
+            str(logs),
+            "--script",
+            script,
+            "--port",
+            str(port_of(start_panel(logs))),
+        ],
+    }[case]
+    if case != "taken-port":
+        argv += ["--port", "0"]  # if it started anyway, it would not take a real port
+    with pytest.raises(SystemExit) as exit_info:
+        main(argv)
+    assert exit_info.value.code == 1
+    assert capsys.readouterr().out.strip()

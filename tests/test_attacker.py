@@ -10,10 +10,13 @@ file is copied after A6, with the shape of section 5.15. The expected reasons an
 are written by hand (section 7 of Juan's plan and section 6.9 of the master plan).
 """
 
+import base64
 import contextlib
 import copy
 import json
 import re
+import subprocess
+import sys
 import threading
 import time
 from collections.abc import Iterator
@@ -23,7 +26,9 @@ from pathlib import Path
 import pytest
 
 from e2echat.attacker import AttackRow, attack, follow, main
+from e2echat.encoding import b64e
 from e2echat.keys import IdentityKeyPair, PreKeyStore
+from e2echat.mirror import Attempt
 from e2echat.session import Session, WireMessage
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -127,12 +132,13 @@ def recording(script, alice_identity, bob_identity, bob_store, bob_bundle) -> Re
     def log(event: str, **fields) -> None:
         events.append({"time": event_time(next(clock)), "event": event, **fields})
 
+    spk_id, spk, spk_signature = bob_store.public_signed_prekey()
     log(
         "registered",
         user="bob",
         identity=bob_identity.public().to_dict(),
-        signed_prekey=1,
-        one_time_prekeys=5,
+        signed_prekey={"id": spk_id, "public": b64e(spk), "signature": b64e(spk_signature)},
+        one_time_prekeys=len(bob_store.public_one_time_prekeys()),
     )
     log("connected", user="alice")
     log(
@@ -152,14 +158,15 @@ def recording(script, alice_identity, bob_identity, bob_store, bob_bundle) -> Re
         label, sender, text = line["label"], line["from"], line["text"]
         session = alice if sender == "alice" else bob
         assert session is not None, "Bob never writes before Alice in the script"
-        wire = session.encrypt(text.encode()).to_dict()
+        sent = session.encrypt(text.encode())
+        wire = sent.to_dict()
         receiver = "bob" if sender == "alice" else "alice"
         log(
             "stored",
             msg_id=msg_id,
             **{"from": sender},
             to=receiver,
-            size=len(json.dumps(wire)),
+            size=len(sent.ciphertext),  # bytes of the ciphertext, as Eve logs it
             **wire,
         )
         if label in script["drop"]:
@@ -360,6 +367,29 @@ def test_attack_skips_unreadable_header(recording, written, paths, capsys):
     assert "2" in capsys.readouterr().out  # the attacker warns at the terminal
 
 
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [("ciphertext", "no es base64!"), ("header", base64.b64encode(bytes(39)).decode())],
+    ids=["ciphertext-not-base64", "header-of-39-bytes"],
+)
+def test_attack_skips_undecodable_ciphertext_or_header(
+    recording, written, paths, capsys, field, value
+):
+    """No row either for a ciphertext that is not base64 or a header that is not 40 bytes."""
+    events = [
+        {**ev, field: value} if ev["event"] == "stored" and ev["msg_id"] == 2 else ev
+        for ev in recording.events
+    ]
+    recording.write_log(paths["log"], events)
+
+    rows = attack(paths["state"], paths["log"], "bob", "alice")
+    assert [row.msg_id for row in rows] == [1] + list(range(3, 15))
+    assert [row.reason for row in rows] == [
+        EXPECTED_REASONS[label] for label in LABELS if label != "A2"
+    ]
+    assert "Aviso: el mensaje 2" in capsys.readouterr().out
+
+
 @pytest.mark.parametrize("repeated", [1, 14], ids=["from-one", "same-as-last"])
 def test_attack_rejects_restarted_eve(recording, written, paths, repeated):
     """A msg_id of the conversation that does not grow means Eve restarted on the log."""
@@ -423,15 +453,15 @@ def test_attack_decodes_plaintext_with_replace(session_pair, tmp_path):
         "sessions": {"alice": json.loads(json.dumps(bob.to_dict()))},
         "seen_msg_ids": [1],
     }
-    wire = bob.encrypt(b"caf\xc3\xa9 \xff").to_dict()
+    sent = bob.encrypt(b"caf\xc3\xa9 \xff")
     stored = {
         "time": event_time(1),
         "event": "stored",
         "msg_id": 2,
         "from": "bob",
         "to": "alice",
-        "size": 0,
-        **wire,
+        "size": len(sent.ciphertext),
+        **sent.to_dict(),
     }
     (tmp_path / "bob.json").write_text(json.dumps(state), encoding="utf-8")
     (tmp_path / "log.jsonl").write_text(json.dumps(stored) + "\n", encoding="utf-8")
@@ -614,6 +644,51 @@ def test_follow_rejects_missing_log(written, tmp_path):
     assert not written["out"].exists()
 
 
+def run_python(code: str) -> subprocess.CompletedProcess:
+    """Run code in a fresh interpreter from the repository root, with UTF-8 output."""
+    return subprocess.run(
+        [sys.executable, "-X", "utf8", "-c", code],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        timeout=60,
+    )
+
+
+# Runs the attacker in one of three ways and says whether baselines was imported.
+BASELINES_IMPORTED = """
+import sys, threading
+from pathlib import Path
+from e2echat import attacker
+state, log, out, mode = Path({state!r}), Path({log!r}), Path({out!r}), {mode!r}
+if mode == "table":
+    attacker.main(["--state", str(state), "--log", str(log), "--victim", "bob", "--peer", "alice"])
+else:
+    stop = threading.Event()
+    threading.Timer(0.5, stop.set).start()
+    script = Path("demo/guion.json") if mode == "comparison" else None
+    attacker.follow(state, log, "bob", "alice", out, script, stop)
+print("baselines imported:", "e2echat.baselines" in sys.modules)
+"""
+
+
+@pytest.mark.parametrize(
+    ("mode", "imported"), [("table", False), ("follow", False), ("comparison", True)]
+)
+def test_baselines_imported_only_with_comparison(written, mode, imported):
+    """The attacker imports baselines only for --comparison (criteria of Santiago 15).
+
+    In a fresh interpreter, because the test process has imported baselines already.
+    """
+    code = BASELINES_IMPORTED.format(
+        state=str(written["state"]), log=str(written["log"]), out=str(written["out"]), mode=mode
+    )
+    result = run_python(code)
+    assert result.returncode == 0, result.stderr
+    assert f"baselines imported: {imported}" in result.stdout
+
+
 # ------------------------------------------------------------------ command line
 
 
@@ -657,6 +732,76 @@ def test_command_line_prints_theft_and_table(recording, written, capsys):
         assert fields(line) == expected, label
 
 
+def test_command_line_prints_unknown_reason_as_is(written, capsys, monkeypatch):
+    """A reason outside the contract is printed as it comes (criteria of Santiago 14)."""
+    monkeypatch.setattr(
+        "e2echat.attacker.PassiveMirror.attempt",
+        lambda self, *args, **kwargs: Attempt(False, None, "motivo_nuevo"),
+    )
+    main(
+        [
+            "--state",
+            str(written["state"]),
+            "--log",
+            str(written["log"]),
+            "--victim",
+            "bob",
+            "--peer",
+            "alice",
+        ]
+    )
+    rows = capsys.readouterr().out.splitlines()[2:]
+    assert [fields(row) for row in rows] == [
+        [str(msg_id), "alice" if label.startswith("A") else "bob", "Ilegible", "motivo_nuevo"]
+        for msg_id, label in enumerate(LABELS, start=1)
+    ]
+
+
+# Runs main with --follow and sends it Ctrl+C once it has written every event.
+FOLLOW_UNTIL_CTRL_C = """
+import _thread, threading, time
+from pathlib import Path
+from e2echat import attacker
+out = Path({out!r})
+
+def ctrl_c_when_done():
+    deadline = time.monotonic() + 20
+    while time.monotonic() < deadline:
+        if out.exists() and out.read_bytes().count(b"\\n") >= {count}:
+            break
+        time.sleep(0.05)
+    _thread.interrupt_main()
+
+threading.Thread(target=ctrl_c_when_done, daemon=True).start()
+attacker.main(["--state", {state!r}, "--log", {log!r}, "--victim", "bob", "--peer", "alice",
+               "--follow", "--out", str(out), "--comparison", "demo/guion.json"])
+"""
+
+
+def test_command_line_follow_prints_and_stops_on_ctrl_c(written):
+    """--follow: the logs, the script and how to stop; the theft and the table; Ctrl+C ends."""
+    code = FOLLOW_UNTIL_CTRL_C.format(
+        state=str(written["state"]),
+        log=str(written["log"]),
+        out=str(written["out"]),
+        count=1 + 3 * len(LABELS),
+    )
+    result = run_python(code)
+    assert result.returncode == 0, result.stderr
+    assert result.stderr == ""  # no traceback
+    lines = result.stdout.splitlines()
+    assert lines[:4] == [
+        f"Registro de Eve: {written['log']}",
+        f"Registro del atacante: {written['out']}",
+        f"Comparación con el guion {Path('demo/guion.json')}.",
+        "Ctrl+C para detenerlo.",
+    ]
+    assert lines[4] == "Estado robado de bob: había procesado hasta el mensaje 8."
+    assert fields(lines[5]) == ["#", "de", "resultado", "motivo", "texto"]
+    assert [fields(row)[0] for row in lines[6:-1]] == [str(n) for n in range(1, 15)]
+    assert lines[-1] == "El atacante se detiene."
+
+
 @pytest.mark.parametrize(
     "case",
     [
@@ -666,6 +811,7 @@ def test_command_line_prints_theft_and_table(recording, written, capsys):
         "comparison-without-follow",
         "missing-script",
         "wrong-victim",
+        "follow-missing-log",
     ],
 )
 def test_command_line_errors_exit_with_one(written, tmp_path, capsys, case):
@@ -715,6 +861,19 @@ def test_command_line_errors_exit_with_one(written, tmp_path, capsys, case):
             missing,
         ],
         "wrong-victim": ["--state", state, "--log", log, "--victim", "alice", "--peer", "bob"],
+        "follow-missing-log": [
+            "--state",
+            state,
+            "--log",
+            missing,
+            "--victim",
+            "bob",
+            "--peer",
+            "alice",
+            "--follow",
+            "--out",
+            str(written["out"]),
+        ],
     }[case]
     with pytest.raises(SystemExit) as exit_info:
         main(argv)

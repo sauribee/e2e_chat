@@ -1254,13 +1254,13 @@ Santiago adelantó sus pasos contra el contrato y los probó con sustitutos de l
 | Santiago 11 y Santiago 12 | `dashboard.py` completo y el panel 1 | Revisar `session.py` y `mitm.py` (Daniel 8 y Daniel 9), que entraron sin revisión |
 | Santiago 13 | `client.py` con la sesión real; el guion completo comprobado en un computador, con el atacante, el panel y la escena del intermediario | Nada: cerrado. Daniel repasa el guion en su paso Daniel 10 |
 | Santiago 14 | `attacker.py`: `attack()` y la tabla de consola | Nada: cerrado |
-| Santiago 15 | Los paneles 2 y 5; en `attacker.py`, `follow`, `attack_log.jsonl` y la comparación | Revisar `test_attacker.py` y `test_dashboard.py` (Juan 15), que ya pasan |
+| Santiago 15 | Los paneles 2 y 5; en `attacker.py`, `follow`, `attack_log.jsonl` y la comparación | Nada: cerrado. Santiago revisó `test_attacker.py` y `test_dashboard.py` (Juan 15), les añadió las pruebas de nueve criterios que faltaban y arregló `test_replay_keeps_order`, que fallaba a veces en Windows |
 | Santiago 16 | `--evil swap-bundle` en `server.py`, el panel 6 y lo que encontró `test_server.py` | Wireshark en la red, en el primer ensayo (Común 3); las cuatro pruebas de `swap-bundle` ya pasan |
 | Santiago 17 | Los paneles 3 y 4, las vistas de la columna derecha y el README completo | La revisión del panel 3 (Juan 16); el panel 4 ya se comprobó con el `initial` real |
 
 Falta entero Santiago 18. Para Daniel y Juan, esto significa:
 
-- **Todo el código se importa y `pytest` corre entero**: $600$ pruebas.
+- **Todo el código se importa y `pytest` corre entero**: $615$ pruebas.
 - **Los clientes usan la sesión real desde Santiago 13**: ya nadie importa `fake_session.py`, y el primer ensayo de red (Común 3) se hace con la criptografía real. Ya se pueden escribir `test_client.py` y `test_integration.py` (Juan 14).
 - **Ese código ya usa los nombres del contrato tal cual** (secciones 5.1, 5.3, 5.6, 5.7 y 5.12): cambiar una firma de esas secciones obliga a cambiar también el código de Santiago.
 - **Lo que el contrato no fijaba, Santiago lo decidió y lo escribió en su plan**, en las secciones 8 (Eve), 9 (clientes), 10 (atacante) y 11 (panel), bajo «Criterios fijados en el paso Santiago N». Las pruebas de Juan (Juan 13 a Juan 15) los comprueban; si una prueba pide otra cosa, se habla antes de cambiar el código o la prueba.
