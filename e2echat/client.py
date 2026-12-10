@@ -42,12 +42,9 @@ from websockets.exceptions import ConnectionClosed, WebSocketException
 from e2echat import fingerprint
 from e2echat.encoding import b64e
 from e2echat.errors import E2EChatError, ProtocolError, SignatureError
-
-# Step Santiago 13 swaps these two lines for: from e2echat.session import Session, WireMessage
-from e2echat.fake_session import FakeSession as Session
-from e2echat.fake_session import FakeWireMessage as WireMessage
 from e2echat.keys import IdentityKeyPair, IdentityPublicKey, PreKeyBundle, PreKeyStore
 from e2echat.protocol import decode_message, encode_message
+from e2echat.session import Session, WireMessage
 
 STATE_VERSION = 1
 # One-time prekeys created with a new identity and at each replenishment.

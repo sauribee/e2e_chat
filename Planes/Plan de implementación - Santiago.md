@@ -340,6 +340,8 @@ pasa a ser
 from e2echat.session import Session, WireMessage
 ```
 
+Hecho en el paso Santiago 13: desde entonces ningún módulo importa `fake_session.py`.
+
 **Qué hace cada método**:
 
 - `FakeSession.start(me, bundle)`: guarda la identidad pública de `bundle` como `peer` y marca que los mensajes llevan un `initial` falso, `{"fake": true, "token": ..., "identity": ...}`, con un identificador al azar y la identidad pública de Alice (así Bob sabe con quién habla: `peer_identity`, `known_identities` y `/safety`), hasta recibir la primera respuesta.
@@ -450,6 +452,8 @@ python -m e2echat.client USUARIO --server ws://192.168.x.y:8765 [--state-dir sta
 | `/quit` | Guarda y sale. El fin de la entrada (Ctrl+Z y Enter) hace lo mismo, y Ctrl+C también cierra y guarda, sin traza. |
 
 `/chat` y `/safety` sin nombre muestran su uso, y una orden desconocida remite a `/help`. Los errores se muestran por tipo: el `error` de Eve como «Eve: ...»; una `SignatureError` como aviso de que el paquete no verifica y de que no se creó la sesión ni se envió nada; una conexión perdida con «Se perdió la conexión con Eve» y la indicación de salir y volver a entrar; otro error del núcleo como «Error: ...». Si Eve no responde al arrancar, el cliente lo dice y sale con código $1$.
+
+**Paso Santiago 13**: el cliente pasó a la sesión real cambiando solo las importaciones de `FakeSession` (sección 7); nada más cambió, porque la sesión falsa tenía la misma interfaz. Se comprobó en un computador con procesos, como en las secciones 8.1 y 8.2 del maestro (Eve con `--drop 7`, los dos clientes, el atacante con `--follow` y el panel): el guion entero; el aviso de clave saltada con A6; el `initial` real en A1 a A3 y ya no desde la primera respuesta de Bob; ningún texto en claro en el registro de Eve; la tabla de la sección 6.9 del maestro en el atacante y en los paneles 2, 3 y 5; `/safety` igual en los dos y distinto con `--evil swap-bundle`; y el reinicio de los dos clientes con una Eve nueva, que recarga las sesiones y vacía `seen_msg_ids`.
 
 ## 10. `attacker.py`
 
@@ -605,7 +609,7 @@ function parseHeader(b64) {
 - **Panel 3.** Una fila por clave de trinquete, en el orden de los colores del panel 1, con el color y el nombre de quien la usó; arriba, la fila «X3DH» con $SK$, siempre vacía. Cada fila lleva su raíz «RK» y una caja por mensaje en orden de $n$, con su etiqueta (sin guion, `#msg_id`) y el borde del color de su clave; las raíces se unen con una flecha hacia abajo, la cadena raíz. Llena es oscura con letra blanca y vacía es blanca: se distinguen por el relleno, no solo por el color. Leyenda fija: «Llena: Eve la conoce o la deriva; vacía: no. Las flechas van en un solo sentido: con una clave no se calcula la anterior.».
 - Antes de `state_loaded` todo va vacío, con la nota «Antes del robo, todo vacío: Eve no tiene ninguna clave.». Después, una caja está llena si su `attempt` es legible. **La raíz está llena si Eve conoce la cadena desde su primera clave**: algún mensaje de la fila tiene `stolen_ratchet_key`, o el de $n = 0$ se leyó por `sending_chain` o `receiving_chain`. Una cadena robada a mitad, con sus primeras claves ya borradas, deja la raíz vacía aunque se lean las cajas siguientes. Al final de una fila cuyo último mensaje se leyó por la cadena (esos tres motivos) va la caja punteada «siguiente»: Eve ya puede derivar la clave que sigue.
 - La raya roja «Diffie-Hellman nuevo: Eve pierde la cadena» va antes de la primera fila con `new_ratchet_key`, y bajo ella no se dibuja la flecha de la raíz. Un mensaje con encabezado ilegible no tiene caja. Con el guion: raíces llenas solo en la segunda clave de Bob (B3 y B4) y en la tercera de Alice (A7); cajas llenas A5, B3, B4 y A7; «siguiente» después de B4 y de A7; la raya antes de B5.
-- Se cierra con la revisión de Juan del panel 3 (Juan 16) y, para el panel 4, con el `initial` real de la sesión de Daniel (Santiago 13).
+- Se cierra con la revisión de Juan del panel 3 (Juan 16). El panel 4 ya se comprobó con el `initial` real de la sesión de Daniel (Santiago 13): las cifras de $IK_A$, $EK_A$, $IK_B$ y $SPK_B$ son las del registro de Eve.
 
 ## 12. La red
 
