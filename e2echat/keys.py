@@ -310,29 +310,29 @@ class PreKeyStore:
         """Every unconsumed (id, public), by id: what the client uploads to a new Eve."""
         return [(key_id, public_bytes(self._one_time[key_id])) for key_id in sorted(self._one_time)]
 
-    def signed_prekey(self, key_id: int) -> X25519PrivateKey:
+    def signed_prekey(self, prekey_id: int) -> X25519PrivateKey:
         """The private signed prekey with this id; UnknownPreKeyError if it does not exist."""
-        if key_id not in self._signed:
-            raise UnknownPreKeyError(f"Unknown signed prekey: {key_id}")
-        return self._signed[key_id][0]
+        if prekey_id not in self._signed:
+            raise UnknownPreKeyError(f"Unknown signed prekey: {prekey_id}")
+        return self._signed[prekey_id][0]
 
-    def one_time_prekey(self, key_id: int) -> X25519PrivateKey:
+    def one_time_prekey(self, prekey_id: int) -> X25519PrivateKey:
         """The private one-time prekey with this id, without deleting it.
 
         UnknownPreKeyError if it does not exist: consumed, never created or from another store.
         """
-        if key_id not in self._one_time:
-            raise UnknownPreKeyError(f"Unknown one-time prekey: {key_id}")
-        return self._one_time[key_id]
+        if prekey_id not in self._one_time:
+            raise UnknownPreKeyError(f"Unknown one-time prekey: {prekey_id}")
+        return self._one_time[prekey_id]
 
-    def consume_one_time_prekey(self, key_id: int) -> None:
+    def consume_one_time_prekey(self, prekey_id: int) -> None:
         """Delete a one-time prekey for good; a second call raises UnknownPreKeyError.
 
         Session.accept calls it only after the first message decrypts (X3DH spec, 3.4).
         """
-        if key_id not in self._one_time:
-            raise UnknownPreKeyError(f"Unknown one-time prekey: {key_id}")
-        del self._one_time[key_id]
+        if prekey_id not in self._one_time:
+            raise UnknownPreKeyError(f"Unknown one-time prekey: {prekey_id}")
+        del self._one_time[prekey_id]
 
     def one_time_prekey_count(self) -> int:
         """How many one-time prekeys are left unconsumed."""

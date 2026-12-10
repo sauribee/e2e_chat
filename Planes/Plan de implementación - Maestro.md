@@ -297,7 +297,7 @@ Quedan fuera de Git, en `.gitignore`: `.venv/`, `state/` y `state-*/` (el estado
 
 ## 5. Contrato entre módulos
 
-Es el primer entregable (hito 1). Se escribe entre los tres en una sola sesión, el paso Común 1, con los cuerpos de las funciones vacíos (`raise NotImplementedError`) y sus docstrings, y se sube al repositorio como versión 1. Desde ese momento cada persona trabaja contra el contrato; cambiarlo pide acuerdo de los tres y una nueva versión.
+Es el primer entregable (hito 1). Se pensó para escribirlo entre los tres en una sola sesión, el paso Común 1, con los cuerpos de las funciones vacíos (`raise NotImplementedError`) y sus docstrings, antes que el código. El código llegó antes, escrito contra este mismo texto, y en Común 1 los tres repasaron el contrato contra lo que había en `main` y confirmaron los puntos que el código había añadido: esta es la versión 1, con la etiqueta `contrato-v1` en Git. Cambiarla pide acuerdo de los tres y una nueva versión.
 
 ### 5.1 Primitivas (`primitives.py`)
 
@@ -335,7 +335,7 @@ def sha512(data: bytes) -> bytes: ...  # 64 bytes, for the safety numbers
 
 Con la biblioteca: `X25519PrivateKey.generate()`, `exchange(X25519PublicKey.from_public_bytes(...))`, `public_key().public_bytes_raw()`, `Ed25519PrivateKey.sign`, `Ed25519PublicKey.verify` (lanza `InvalidSignature`), `HKDF(algorithm=hashes.SHA256(), length=..., salt=..., info=...).derive(ikm)`, `hmac.HMAC(key, hashes.SHA256())` y `AESGCM(key).encrypt(nonce, data, associated_data)` (lanza `InvalidTag`). Las excepciones de la biblioteca se traducen a las de `errors.py`, para que ningún otro módulo dependa de ella. `dh` lanza además `EncodingError` si la clave pública no tiene $32$ bytes o si el resultado es nulo, que es lo que da una clave de orden pequeño: en ese caso la biblioteca lanza `ValueError` (comprobado).
 
-`encoding.py` (Daniel) tiene las ayudas de formato que usan los demás: `b64e(data) -> str` y `b64d(text) -> bytes`, base64 estándar con relleno (`b64d` lanza `EncodingError`), y `u16(n) -> bytes`, `u32(n) -> bytes` y `read_u32(data, offset) -> int`, enteros sin signo *big endian* de $2$ y $4$ bytes.
+`encoding.py` (Daniel) tiene las ayudas de formato que usan los demás: `b64e(data) -> str` y `b64d(text) -> bytes`, base64 estándar con relleno (`b64d` lanza `EncodingError`), y `u16(n) -> bytes`, `u32(n) -> bytes` y `read_u32(data, offset=0) -> int`, enteros sin signo *big endian* de $2$ y $4$ bytes.
 
 ### 5.2 Formatos de bytes
 
@@ -367,7 +367,7 @@ class IdentityPublicKey:
     @classmethod
     def from_dict(cls, data: dict) -> "IdentityPublicKey": ...
 
-@dataclass
+@dataclass(frozen=True)
 class IdentityKeyPair:
     dh_private: X25519PrivateKey
     sig_private: Ed25519PrivateKey
@@ -387,8 +387,8 @@ class PreKeyBundle:
     signed_prekey_id: int
     signed_prekey: bytes             # SPK, X25519, 32 bytes
     signed_prekey_signature: bytes   # Sig(IK_sig, Encode(SPK)), 64 bytes
-    one_time_prekey_id: int | None
-    one_time_prekey: bytes | None    # OPK, X25519, 32 bytes
+    one_time_prekey_id: int | None = None
+    one_time_prekey: bytes | None = None  # OPK, X25519, 32 bytes; None when Eve has none left
 
     def verify(self) -> None: ...    # binding and SPK signature, raises SignatureError
     def to_dict(self) -> dict: ...   # the "bundle" JSON of section 5.8
@@ -412,7 +412,7 @@ class PreKeyStore:
     def from_dict(cls, data: dict) -> "PreKeyStore": ...
 ```
 
-`PreKeyStore()` se crea sin argumentos, vacío; así lo crea el cliente desde el paso Santiago 8. Se confirma en la sesión de contrato (Común 1).
+`PreKeyStore()` se crea sin argumentos, vacío; así lo crea el cliente desde el paso Santiago 8. `IdentityKeyPair` es inmutable, como `IdentityPublicKey` y `PreKeyBundle`, y los dos campos de la preclave de un solo uso del paquete valen `None` si no se dan. Las tres cosas se confirmaron en la sesión de contrato (Común 1).
 
 ### 5.4 Saludo inicial (`x3dh.py`)
 
@@ -427,7 +427,7 @@ class InitialHeader:
     identity: IdentityPublicKey   # IK_A
     ephemeral_key: bytes          # EK_A, 32 bytes
     signed_prekey_id: int
-    one_time_prekey_id: int | None
+    one_time_prekey_id: int | None = None
 
     def to_dict(self) -> dict: ...   # the "initial" JSON of section 5.8
     @classmethod
@@ -511,7 +511,7 @@ class DoubleRatchet:
 Es la pieza que une X3DH con el doble trinquete según la sección 7.1 de la especificación del doble trinquete. Es lo único que ve el cliente.
 
 ```python
-@dataclass
+@dataclass(frozen=True)
 class WireMessage:
     initial: InitialHeader | None   # present until Alice receives Bob's first reply
     header: Header
@@ -553,7 +553,8 @@ def fingerprint(stable_id: bytes, identity: bytes, iterations: int = ITERATIONS)
     # 30 digits for one party; identity is the 65-byte public identity
 
 def safety_number(local_id: str, local_identity: bytes,
-                  remote_id: str, remote_identity: bytes) -> str: ...
+                  remote_id: str, remote_identity: bytes,
+                  iterations: int = ITERATIONS) -> str: ...
     # 60 digits, the smaller half first, so both parties see the same number
 
 def format_safety_number(number: str) -> str: ...   # 12 groups of 5 digits
@@ -707,7 +708,7 @@ def run_comparison(script: dict) -> list[ComparisonRow]: ...  # whole script in 
 }
 ```
 
-`seen_msg_ids` son los mensajes que el cliente ya procesó (regla R3). El atacante lo usa para saber cuándo fue el robo: un mensaje es anterior al robo si su `msg_id` no pasa del mayor de esa lista. Si Eve se reinicia, la nueva numera desde $1$: el cliente que se registra de nuevo vacía la lista (si no, R3 descartaría los mensajes nuevos), así que el momento del robo se lee siempre contra el registro de la Eve en curso. Este punto se añadió en el paso Santiago 9 y se confirma en la sesión de contrato (Común 1).
+`seen_msg_ids` son los mensajes que el cliente ya procesó (regla R3). El atacante lo usa para saber cuándo fue el robo: un mensaje es anterior al robo si su `msg_id` no pasa del mayor de esa lista. Si Eve se reinicia, la nueva numera desde $1$: el cliente que se registra de nuevo vacía la lista (si no, R3 descartaría los mensajes nuevos), así que el momento del robo se lee siempre contra el registro de la Eve en curso. Este punto se añadió en el paso Santiago 9 y se confirmó en la sesión de contrato (Común 1).
 
 ### 5.16 Guion de la demostración (`demo/guion.json`)
 
@@ -781,7 +782,7 @@ def make_server(logs_dir: Path, script_path: Path, port: int = 8080,
                 replay: Path | None = None, speed: float = 1.0) -> ThreadingHTTPServer: ...
 ```
 
-El argumento `victim` de `RelayServer` (la víctima de `--evil swap-bundle`, que la sección 6.7 ya pedía) y el campo `source` de los eventos del panel se añadieron al preparar el paso Santiago 3; se confirman en la sesión de contrato (Común 1).
+El argumento `victim` de `RelayServer` (la víctima de `--evil swap-bundle`, que la sección 6.7 ya pedía) y el campo `source` de los eventos del panel se añadieron al preparar el paso Santiago 3 y se confirmaron en la sesión de contrato (Común 1).
 
 ## 6. Diseño de cada componente
 
@@ -1180,7 +1181,7 @@ Cada paso se nombra con su serie y su número: «Común 1» es el primero de los
 
 | Paso | Qué se hace | Necesita antes |
 |---|---|---|
-| Común 1 | **Sesión de contrato** (unas cuatro horas, los tres juntos). Produce la versión 1 del contrato: `errors.py`, los módulos con sus firmas, sus docstrings y los cuerpos en `raise NotImplementedError`, las tablas de las secciones 5.8 y 5.9, el formato del estado (5.15), `demo/guion.json` (5.16) y los puntos de entrada (5.17). Se etiqueta `contrato-v1` en Git. | Los tres computadores listos (Daniel 1, Juan 1 y Santiago 1), las lecturas (Daniel 2, Juan 2 y Santiago 2) y lo que Santiago prepara para la sesión (Santiago 3) |
+| Común 1 | **Sesión de contrato** (los tres juntos). Se pensó para producir la versión 1 del contrato antes que el código: `errors.py`, los módulos con sus firmas, sus docstrings y los cuerpos en `raise NotImplementedError`, las tablas de las secciones 5.8 y 5.9, el formato del estado (5.15), `demo/guion.json` (5.16) y los puntos de entrada (5.17). Como el código llegó antes, la sesión repasa la sección 5 contra el código de `main`, confirma los puntos que el código añadió (sección 9.6) y comprueba que `pytest` corre entero en los tres computadores. Se etiqueta `contrato-v1` en Git. | Los tres computadores listos (Daniel 1, Juan 1 y Santiago 1), las lecturas (Daniel 2, Juan 2 y Santiago 2) y lo que Santiago prepara para la sesión (Santiago 3) |
 | Común 2 | Reunión con el profesor, con las preguntas de la sección 9.5. | Común 1, para llevar el contrato |
 | Común 3 | **Primer ensayo de red**: los tres en el hotspot; Alice y Bob conversan a través de Eve, todavía con `FakeSession`, y prueban `/safety`. | Los clientes con `FakeSession` (Santiago 10) y los números de seguridad (Daniel 6) |
 | Común 4 | **Primer ensayo completo** en los tres computadores, con el guion de la sección 8.2 y el panel; Santiago guarda los registros en `ensayo/`. | La sesión real en los clientes (Daniel 10 y Santiago 13), el atacante (Santiago 15), la escena del intermediario y el panel, fase 1 (Daniel 12 y Santiago 16) |
@@ -1248,7 +1249,7 @@ Santiago adelantó sus pasos contra el contrato y los probó con sustitutos de l
 | Paso | Qué hay en `main` | Lo que falta para cerrarlo |
 |---|---|---|
 | Santiago 1 y Santiago 2 | El esqueleto, `install.ps1`, `echo_check.py`; Wireshark instalado; Daniel y Juan ya son colaboradores | Nada: cerrados |
-| Santiago 3 y Santiago 4 | `protocol.py` completo, `demo/guion.json` y las firmas de la sección 5.17 | Nada: cerrados. Los puntos por confirmar se ven en la sesión de contrato (Común 1) |
+| Santiago 3 y Santiago 4 | `protocol.py` completo, `demo/guion.json` y las firmas de la sección 5.17 | Nada: cerrados. Sus puntos se confirmaron en la sesión de contrato (Común 1) |
 | Santiago 5 a Santiago 7 | `fake_session.py` y `server.py` completo | Nada: cerrados. `test_server.py` pasa entero |
 | Santiago 8 a Santiago 10 | `client.py`: estado, reglas R1 a R3, consola y `/safety` | Nada: cerrados |
 | Santiago 11 y Santiago 12 | `dashboard.py` completo y el panel 1 | Nada: cerrados. Santiago revisó `session.py` y `mitm.py` (Daniel 8 y Daniel 9) con el resto de los módulos de Daniel, que cumplen el contrato, y les dio formato y documentación |
@@ -1264,7 +1265,7 @@ Falta entero Santiago 18. Para Daniel y Juan, esto significa:
 - **Los clientes usan la sesión real desde Santiago 13**: ya nadie importa `fake_session.py`, y el primer ensayo de red (Común 3) se hace con la criptografía real. Ya se pueden escribir `test_client.py` y `test_integration.py` (Juan 14).
 - **Ese código ya usa los nombres del contrato tal cual** (secciones 5.1, 5.3, 5.6, 5.7 y 5.12): cambiar una firma de esas secciones obliga a cambiar también el código de Santiago.
 - **Lo que el contrato no fijaba, Santiago lo decidió y lo escribió en su plan**, en las secciones 8 (Eve), 9 (clientes), 10 (atacante) y 11 (panel), bajo «Criterios fijados en el paso Santiago N». Las pruebas de Juan (Juan 13 a Juan 15) los comprueban; si una prueba pide otra cosa, se habla antes de cambiar el código o la prueba.
-- **En la sesión de contrato (Común 1) se confirman los puntos que el código ya usa**: `victim` en `RelayServer` y `source` en los eventos del panel (sección 5.17), el vaciado de `seen_msg_ids` con una Eve nueva (sección 5.15) y `PreKeyStore()` sin argumentos (sección 5.3); y, de los módulos de Daniel, `frozen=True` en `IdentityKeyPair` y `WireMessage` (secciones 5.3 y 5.6), `None` por omisión en la preclave de un solo uso de `PreKeyBundle` e `InitialHeader` (secciones 5.3 y 5.4), `offset=0` en `read_u32` (sección 5.1) e `iterations` en `safety_number` (sección 5.7).
+- **El contrato es la versión 1, con la etiqueta `contrato-v1`**: en la sesión de contrato (Común 1) se repasó la sección 5 contra el código de `main` y se confirmaron los puntos que el código ya usaba: `victim` en `RelayServer` y `source` en los eventos del panel (sección 5.17), el vaciado de `seen_msg_ids` con una Eve nueva (sección 5.15) y `PreKeyStore()` sin argumentos (sección 5.3); y, de los módulos de Daniel, `frozen=True` en `IdentityKeyPair` y `WireMessage` (secciones 5.3 y 5.6), `None` por omisión en la preclave de un solo uso de `PreKeyBundle` e `InitialHeader` (secciones 5.3 y 5.4), `offset=0` en `read_u32` (sección 5.1) e `iterations` en `safety_number` (sección 5.7).
 
 ## 10. Informe y presentación
 
