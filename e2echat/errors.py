@@ -1,3 +1,9 @@
+"""Exceptions shared by every module (contract, section 5.10 of the master plan).
+
+The core raises; the client decides: it drops the message, warns the user or aborts the
+session. Every exception is a child of E2EChatError, so a caller can catch them all at once.
+"""
+
 
 class E2EChatError(Exception):
     """Base class of every error raised by e2echat."""

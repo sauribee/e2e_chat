@@ -1251,7 +1251,7 @@ Santiago adelantó sus pasos contra el contrato y los probó con sustitutos de l
 | Santiago 3 y Santiago 4 | `protocol.py` completo, `demo/guion.json` y las firmas de la sección 5.17 | Nada: cerrados. Los puntos por confirmar se ven en la sesión de contrato (Común 1) |
 | Santiago 5 a Santiago 7 | `fake_session.py` y `server.py` completo | Nada: cerrados. `test_server.py` pasa entero |
 | Santiago 8 a Santiago 10 | `client.py`: estado, reglas R1 a R3, consola y `/safety` | Nada: cerrados |
-| Santiago 11 y Santiago 12 | `dashboard.py` completo y el panel 1 | Revisar `session.py` y `mitm.py` (Daniel 8 y Daniel 9), que entraron sin revisión |
+| Santiago 11 y Santiago 12 | `dashboard.py` completo y el panel 1 | Nada: cerrados. Santiago revisó `session.py` y `mitm.py` (Daniel 8 y Daniel 9) con el resto de los módulos de Daniel, que cumplen el contrato, y les dio formato y documentación |
 | Santiago 13 | `client.py` con la sesión real; el guion completo comprobado en un computador, con el atacante, el panel y la escena del intermediario | Nada: cerrado. Daniel repasa el guion en su paso Daniel 10 |
 | Santiago 14 | `attacker.py`: `attack()` y la tabla de consola | Nada: cerrado |
 | Santiago 15 | Los paneles 2 y 5; en `attacker.py`, `follow`, `attack_log.jsonl` y la comparación | Nada: cerrado. Santiago revisó `test_attacker.py` y `test_dashboard.py` (Juan 15), les añadió las pruebas de nueve criterios que faltaban y arregló `test_replay_keeps_order`, que fallaba a veces en Windows |
@@ -1264,7 +1264,7 @@ Falta entero Santiago 18. Para Daniel y Juan, esto significa:
 - **Los clientes usan la sesión real desde Santiago 13**: ya nadie importa `fake_session.py`, y el primer ensayo de red (Común 3) se hace con la criptografía real. Ya se pueden escribir `test_client.py` y `test_integration.py` (Juan 14).
 - **Ese código ya usa los nombres del contrato tal cual** (secciones 5.1, 5.3, 5.6, 5.7 y 5.12): cambiar una firma de esas secciones obliga a cambiar también el código de Santiago.
 - **Lo que el contrato no fijaba, Santiago lo decidió y lo escribió en su plan**, en las secciones 8 (Eve), 9 (clientes), 10 (atacante) y 11 (panel), bajo «Criterios fijados en el paso Santiago N». Las pruebas de Juan (Juan 13 a Juan 15) los comprueban; si una prueba pide otra cosa, se habla antes de cambiar el código o la prueba.
-- **En la sesión de contrato (Común 1) se confirman los puntos que el código ya usa**: `victim` en `RelayServer` y `source` en los eventos del panel (sección 5.17), el vaciado de `seen_msg_ids` con una Eve nueva (sección 5.15) y `PreKeyStore()` sin argumentos (sección 5.3).
+- **En la sesión de contrato (Común 1) se confirman los puntos que el código ya usa**: `victim` en `RelayServer` y `source` en los eventos del panel (sección 5.17), el vaciado de `seen_msg_ids` con una Eve nueva (sección 5.15) y `PreKeyStore()` sin argumentos (sección 5.3); y, de los módulos de Daniel, `frozen=True` en `IdentityKeyPair` y `WireMessage` (secciones 5.3 y 5.6), `None` por omisión en la preclave de un solo uso de `PreKeyBundle` e `InitialHeader` (secciones 5.3 y 5.4), `offset=0` en `read_u32` (sección 5.1) e `iterations` en `safety_number` (sección 5.7).
 
 ## 10. Informe y presentación
 
