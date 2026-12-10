@@ -4,6 +4,7 @@ Plan para desarrollar la propuesta *Chat cifrado de extremo a extremo tipo Signa
 
 Escrito el 3 de diciembre de 2026, reorganizado el 5 de diciembre para el montaje con tres computadores y para repartir el trabajo entre los tres integrantes, con pasos numerados en lugar de un calendario, y adaptado el 6 de diciembre al repositorio `e2e_chat`. Sus fuentes:
 
+- el enunciado del proyecto 17 del profesor, resumido en la sección 2.2;
 - la propuesta en PDF (`Proyecto_Chat_E2E_Signal.pdf`, cuatro páginas);
 - la especificación de X3DH (revisión 1, 4 de noviembre de 2016) y la del doble trinquete (*Double Ratchet*, revisión 4, 4 de noviembre de 2025), las dos en signal.org/docs;
 - el código de los números de seguridad de libsignal (`rust/protocol/src/fingerprint.rs`).
@@ -80,7 +81,12 @@ Cada punto lleva el criterio con que se da por terminado.
 | Pruebas | `python -m pytest -q` pasa entero en los tres computadores: vectores conocidos, pruebas de cada módulo, entregas desordenadas, seguridad e integración por red (sección 7). |
 | Captura, script de instalación y README | Hay una captura `.pcapng` de la demostración; `scripts/install.ps1` deja un computador limpio listo; el README explica cómo arrancar cada parte. |
 
-### 2.2 Relación con la propuesta
+### 2.2 Relación con el enunciado y con la propuesta
+
+El enunciado del proyecto 17 del profesor, *Signal y el doble trinquete* (dos estrellas), parte de una idea: entender cómo consigue Signal que comprometer el estado actual no exponga los mensajes pasados. Propone dos variantes, y el proyecto cubre las dos enteras:
+
+- **Variante A**: una versión simplificada de X3DH entre dos procesos propios, que establezca una clave compartida inicial a partir de varias claves públicas. Aquí es X3DH completo, con la sola simplificación de las dos claves de identidad (desviación D1), entre los clientes de Alice y Bob en dos computadores.
+- **Variante B**: el trinquete simétrico a partir de una clave inicial, ilustrando o explicando de forma intuitiva el secreto hacia adelante, es decir, por qué comprometer el estado en un punto no permite descifrar los mensajes anteriores. Aquí es el doble trinquete completo. Lo ilustran la tabla del atacante, donde los mensajes que Bob ya había recibido antes del robo (A1 a A4, A6, B1 y B2) quedan ilegibles, y la columna del trinquete solo simétrico de la comparación (sección 6.9); lo explica el primer enunciado de la sección 10.2.
 
 La propuesta pedía como mínimo X3DH, el doble trinquete completo, el servidor, dos clientes por consola y la demostración del atacante, y, entre los extras si había tiempo, los mensajes desordenados, la verificación de huellas (números de seguridad) y una interfaz web. Este plan lleva esos tres extras al entregable, con dos ajustes:
 
@@ -1237,10 +1243,11 @@ Las entregas que otro espera. Quien entrega avisa en el grupo cuando su trabajo 
 ### 9.5 Preguntas para la reunión con el profesor
 
 1. ¿Acepta la unión de las variantes A y B con el trinquete de Diffie-Hellman añadido, y cómo se califica cada variante?
-2. ¿Qué pide exactamente el enunciado del proyecto 17 para cada variante? (Para cotejarlo con la sección 2.1 y no dejar nada fuera.)
-3. Duración y formato de la presentación de $60$ puntos; si la demostración en vivo es obligatoria y si el salón permite usar un hotspot propio.
-4. Extensión y formato del informe; fecha de entrega de cada parte.
-5. Si acepta AES-GCM en lugar de la recomendación de la especificación (desviación D2) y las dos claves de identidad (D1).
+2. Duración y formato de la presentación de $60$ puntos; si la demostración en vivo es obligatoria y si el salón permite usar un hotspot propio.
+3. Extensión y formato del informe; fecha de entrega de cada parte; cómo se entrega el código, y si basta el enlace al repositorio público.
+4. Si acepta AES-GCM en lugar de la recomendación de la especificación (desviación D2) y las dos claves de identidad (D1).
+
+La pregunta de qué pide el enunciado para cada variante ya no hace falta: el enunciado está resumido en la sección 2.2, y el proyecto no deja nada fuera.
 
 ### 9.6 Lo que ya está en `main`
 
@@ -1391,6 +1398,7 @@ La propuesta remite a las notas del profesor (Tema 11, Def. 11.9, etc.). Esta ta
 
 ## Apéndice B: fuentes
 
+- Enunciado del proyecto 17 del profesor, *Signal y el doble trinquete*, resumido en la sección 2.2.
 - Propuesta: `Proyecto_Chat_E2E_Signal.pdf` (Descargas), cuatro páginas.
 - M. Marlinspike y T. Perrin, *The X3DH Key Agreement Protocol*, revisión 1, 2016-11-04. signal.org/docs/specifications/x3dh/
 - T. Perrin, M. Marlinspike y R. Schmidt, *The Double Ratchet Algorithm*, revisión 4, 2025-11-04. signal.org/docs/specifications/doubleratchet/
