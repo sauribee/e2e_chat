@@ -693,7 +693,7 @@ Los pasos van en orden, pero sin fechas: puedes hacerlos de seguido, a tu ritmo.
 | Santiago 1 | Comprobaciones del computador; el esqueleto del repositorio, `install.ps1` e invitaciones (sección 3); instalas Wireshark (sección 13) | | **Daniel y Juan pueden clonar** |
 | Santiago 2 | `scripts/echo_check.py`; lees X3DH (secciones 3.1 a 3.3 y 4.7), el resumen del doble trinquete (secciones 1 y 2) y la documentación de `websockets` | Santiago 1 | `websockets` 17 comprobado |
 | Santiago 3 | Preparas para la sesión de contrato las tablas de las secciones 5.8 y 5.9, el formato del estado, `demo/guion.json` y los puntos de entrada de la sección 5.17 en `raise NotImplementedError` | Santiago 2 | Todo listo para la sesión |
-| Común 1 | Sesión de contrato. Como el código llegó antes, la haces solo, con el visto bueno de Daniel y de Juan: repasas la sección 5 del maestro contra el código de `main` y confirmas los puntos que el código añadió (sección 9.6 del maestro) | Santiago 3 | Etiqueta `contrato-v1` |
+| Común 1 | Sesión de contrato. Como el código llegó antes, la haces solo, con el visto bueno de Daniel y de Juan: repasas la sección 5 del maestro contra el código de `main` y confirmas los puntos que el código añadió (sección 9.6 del maestro) | Santiago 3 | Contrato confirmado (versión 1) |
 | Común 2 | Reunión con el profesor | Común 1 | |
 | Santiago 4 | `protocol.py` | `errors.py` (Común 1) | En `main` |
 | Santiago 5 | `fake_session.py`; esqueleto de `server.py` (`handler`, despacho, `hello`) | Santiago 4, `encoding.py` (Daniel 3) y `keys.py` (Daniel 4) | `fake_session` en `main` |

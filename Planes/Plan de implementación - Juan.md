@@ -505,7 +505,7 @@ Los pasos van en orden, pero sin fechas: puedes hacerlos de seguido, a tu ritmo.
 |---|---|---|---|
 | Juan 1 | Preparas tu computador (sección 2) | El repositorio (Santiago 1) | `pytest` corre en tu computador |
 | Juan 2 | Lees las secciones 1 a 3, 7.2 y 8 del doble trinquete y las secciones 2 y 3 de X3DH (sección 2, punto 6) | | Puedes dibujar las tres cadenas |
-| Común 1 | Sesión de contrato. Como el código llegó antes, la hace Santiago solo, con tu visto bueno y el de Daniel: repasa la sección 5 del maestro contra el código de `main` y confirma los puntos que el código añadió (sección 9.6 del maestro) | Lo que prepara Santiago (Santiago 3) | Etiqueta `contrato-v1` |
+| Común 1 | Sesión de contrato. Como el código llegó antes, la hace Santiago solo, con tu visto bueno y el de Daniel: repasa la sección 5 del maestro contra el código de `main` y confirma los puntos que el código añadió (sección 9.6 del maestro) | Lo que prepara Santiago (Santiago 3) | Contrato confirmado (versión 1) |
 | Común 2 | Reunión con el profesor | Común 1 | |
 | Juan 3 | `conftest.py`, `test_primitives.py` y `test_encoding.py` | Común 1 | **En `main`** |
 | Juan 4 | `envelope.py` y `test_envelope.py` | Las primitivas (Daniel 3) | **En `main`** |

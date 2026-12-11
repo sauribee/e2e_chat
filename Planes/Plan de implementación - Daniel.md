@@ -473,7 +473,7 @@ Los pasos van en orden, pero sin fechas: puedes hacerlos de seguido, a tu ritmo.
 |---|---|---|---|
 | Daniel 1 | Preparas tu computador (sección 2) | El repositorio (Santiago 1) | `pytest` corre en tu computador |
 | Daniel 2 | Lees X3DH entera (secciones 1 a 4) y las secciones 3.3 y 7.1 del doble trinquete (sección 2, punto 6) | | Puedes explicar los cuatro Diffie-Hellman en la pizarra |
-| Común 1 | Sesión de contrato. Como el código llegó antes, la hace Santiago solo, con tu visto bueno y el de Juan: repasa la sección 5 del maestro contra el código de `main`, confirma las cuatro diferencias de tus módulos (sección 9.6 del maestro) y pasa a `prekey_id`, como en el contrato, el argumento de tres métodos de `PreKeyStore` (sección 5.3) | Lo que prepara Santiago (Santiago 3) | Etiqueta `contrato-v1` en Git |
+| Común 1 | Sesión de contrato. Como el código llegó antes, la hace Santiago solo, con tu visto bueno y el de Juan: repasa la sección 5 del maestro contra el código de `main`, confirma las cuatro diferencias de tus módulos (sección 9.6 del maestro) y pasa a `prekey_id`, como en el contrato, el argumento de tres métodos de `PreKeyStore` (sección 5.3) | Lo que prepara Santiago (Santiago 3) | Contrato confirmado (versión 1) |
 | Común 2 | Reunión con el profesor | Común 1 | |
 | Daniel 3 | `primitives.py` y `encoding.py`, hasta que pasen `test_primitives.py` y `test_encoding.py` | Las pruebas de Juan (Juan 3) | **Primitivas y `encoding` en `main`** |
 | Daniel 4 | `keys.py`: `IdentityPublicKey`, `IdentityKeyPair`, `PreKeyBundle`, `PreKeyStore` y todos los `to_dict` y `from_dict` | Daniel 3 y `test_keys.py` (Juan 5) | **`keys` en `main`**, con `test_keys.py` en verde |
