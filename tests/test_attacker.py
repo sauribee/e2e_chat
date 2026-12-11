@@ -62,6 +62,8 @@ STATIC_COLUMN = "T T T T T T T T T T T T T T".split()
 SYMMETRIC_COLUMN = "F F F F F F T F T T T T T T".split()
 # Bob processed A1 to A4 and A6 before the theft: msg_id 1, 2, 3, 6 and 8 (A5 is 7, lost).
 SEEN_BEFORE_THEFT = [1, 2, 3, 6, 8]
+# And he sent B1 and B2, msg_id 4 and 5, with Eve's ok.
+SENT_BEFORE_THEFT = [4, 5]
 
 # Section 10 of Santiago's plan: the console text of each reason, by hand.
 REASON_TEXTS = {
@@ -153,6 +155,7 @@ def recording(script, alice_identity, bob_identity, bob_store, bob_bundle) -> Re
     alice = Session.start(alice_identity, bob_bundle)
     bob: Session | None = None
     seen: list[int] = []
+    sent_ids: list[int] = []
     state = None
     for msg_id, line in enumerate(script["messages"], start=1):
         label, sender, text = line["label"], line["from"], line["text"]
@@ -169,6 +172,8 @@ def recording(script, alice_identity, bob_identity, bob_store, bob_bundle) -> Re
             size=len(sent.ciphertext),  # bytes of the ciphertext, as Eve logs it
             **wire,
         )
+        if sender == "bob":
+            sent_ids.append(msg_id)  # Bob's client records the msg_id of Eve's ok
         if label in script["drop"]:
             log("dropped", msg_id=msg_id)
         else:
@@ -185,18 +190,21 @@ def recording(script, alice_identity, bob_identity, bob_store, bob_bundle) -> Re
             state = json.loads(
                 json.dumps(
                     {
-                        "version": 1,
+                        "version": 2,
                         "user": "bob",
                         "identity": bob_identity.to_dict(),
                         "prekeys": bob_store.to_dict(),
                         "sessions": {"alice": bob.to_dict()},
+                        "archived_sessions": {},
                         "seen_msg_ids": seen,
+                        "sent_msg_ids": sent_ids,
                         "known_identities": {"alice": alice_identity.public().to_dict()},
                     }
                 )
             )
     assert state is not None
     assert state["seen_msg_ids"] == SEEN_BEFORE_THEFT
+    assert state["sent_msg_ids"] == SENT_BEFORE_THEFT
     texts = {line["label"]: line["text"] for line in script["messages"]}
     return Recording(events, state, texts)
 
@@ -296,11 +304,11 @@ def test_attack_rows_match_table(recording, written):
         assert row.plaintext == (recording.texts[label] if row.readable else None), label
 
 
-def test_theft_point_from_seen_msg_ids(recording, written, paths):
-    """A message is after the theft when its msg_id is greater than the largest seen one."""
+def test_theft_point_from_seen_and_sent_msg_ids(recording, written, paths):
+    """A message is after the theft when its msg_id is greater than every seen or sent one."""
 
-    def reasons(seen: list[int]) -> list[str]:
-        recording.write_state(paths["state"], seen_msg_ids=seen)
+    def reasons(seen: list[int], sent: list[int] = SENT_BEFORE_THEFT) -> list[str]:
+        recording.write_state(paths["state"], seen_msg_ids=seen, sent_msg_ids=sent)
         return [row.reason for row in attack(paths["state"], paths["log"], "bob", "alice")]
 
     # The largest, not the last nor the count: the list may come in any order.
@@ -309,12 +317,17 @@ def test_theft_point_from_seen_msg_ids(recording, written, paths):
     later = [EXPECTED_REASONS[label] for label in LABELS]
     later[11] = "deleted_key"
     assert reasons([*SEEN_BEFORE_THEFT, 12]) == later
-    # With nothing processed, every unreadable message is after the theft.
+    # The same if B5 is the largest msg_id because Bob sent it before the theft.
+    assert reasons(SEEN_BEFORE_THEFT, [*SENT_BEFORE_THEFT, 12]) == later
+    # With nothing processed nor sent, every unreadable message is after the theft.
     everything_after = [
         "new_ratchet_key" if EXPECTED_REASONS[label] == "deleted_key" else EXPECTED_REASONS[label]
         for label in LABELS
     ]
-    assert reasons([]) == everything_after
+    assert reasons([], []) == everything_after
+    # Bob's own messages place the theft too: with only B1 and B2, A1 to B2 come before it.
+    sent_only = ["deleted_key"] * 5 + everything_after[5:]
+    assert reasons([], SENT_BEFORE_THEFT) == sent_only
 
 
 def with_other_conversation(recording: Recording, before: int) -> list[dict]:
@@ -402,22 +415,32 @@ def test_attack_rejects_restarted_eve(recording, written, paths, repeated):
 @pytest.mark.parametrize(
     "changes",
     [
-        {"version": 2},
+        {"version": 1},
         {"user": "alice"},
         {"sessions": {}},
         {"sessions": {"carol": {}}},
+        {"archived_sessions": None},
+        {"archived_sessions": {"alice": {}}},
         {"seen_msg_ids": None},
         {"seen_msg_ids": ["8"]},
+        {"sent_msg_ids": None},
+        {"sent_msg_ids": ["4"]},
         {"sessions": {"alice": {"version": 1}}},
+        {"archived_sessions": {"alice": [{"version": 1}]}},
     ],
     ids=[
-        "version",
+        "version-1",
         "user",
         "no-sessions",
         "no-session-with-peer",
+        "no-archived-dict",
+        "archived-not-list",
         "no-seen-list",
         "seen-not-int",
+        "no-sent-list",
+        "sent-not-int",
         "damaged-session",
+        "damaged-archived-session",
     ],
 )
 def test_attack_rejects_bad_state(recording, written, paths, changes):
@@ -427,10 +450,11 @@ def test_attack_rejects_bad_state(recording, written, paths, changes):
         attack(paths["state"], paths["log"], "bob", "alice")
 
 
-def test_attack_rejects_missing_seen_msg_ids(recording, written, paths):
-    """A state without seen_msg_ids gives ValueError, not KeyError (criterion C2)."""
+@pytest.mark.parametrize("field", ["archived_sessions", "seen_msg_ids", "sent_msg_ids"])
+def test_attack_rejects_missing_field(recording, written, paths, field):
+    """A state without one of these fields gives ValueError, not KeyError (criterion C2)."""
     state = copy.deepcopy(recording.state)
-    del state["seen_msg_ids"]
+    del state[field]
     paths["state"].write_text(json.dumps(state), encoding="utf-8")
     with pytest.raises(ValueError):
         attack(paths["state"], paths["log"], "bob", "alice")
@@ -448,10 +472,12 @@ def test_attack_decodes_plaintext_with_replace(session_pair, tmp_path):
     """Bytes that are not UTF-8 are read with errors="replace", as in the client."""
     alice, bob = session_pair
     state = {
-        "version": 1,
+        "version": 2,
         "user": "bob",
         "sessions": {"alice": json.loads(json.dumps(bob.to_dict()))},
+        "archived_sessions": {},
         "seen_msg_ids": [1],
+        "sent_msg_ids": [],
     }
     sent = bob.encrypt(b"caf\xc3\xa9 \xff")
     stored = {
@@ -468,6 +494,91 @@ def test_attack_decodes_plaintext_with_replace(session_pair, tmp_path):
 
     rows = attack(tmp_path / "bob.json", tmp_path / "log.jsonl", "bob", "alice")
     assert rows == [AttackRow(2, "bob", True, "café �", "sending_chain")]
+
+
+def stored_event(msg_id: int, sender: str, sent: WireMessage) -> dict:
+    """The stored event that Eve logs for one message between Alice and Bob (section 5.9)."""
+    return {
+        "time": event_time(msg_id),
+        "event": "stored",
+        "msg_id": msg_id,
+        "from": sender,
+        "to": "alice" if sender == "bob" else "bob",
+        "size": len(sent.ciphertext),
+        **sent.to_dict(),
+    }
+
+
+def write_attack_input(
+    folder: Path,
+    active: Session,
+    archived: list[Session],
+    seen: list[int],
+    sent: list[int],
+    events: list[dict],
+) -> tuple[Path, Path]:
+    """Write a stolen state of Bob, with only what the attacker reads, and Eve's log."""
+    state = {
+        "version": 2,
+        "user": "bob",
+        "sessions": {"alice": active.to_dict()},
+        "archived_sessions": {"alice": [s.to_dict() for s in archived]} if archived else {},
+        "seen_msg_ids": seen,
+        "sent_msg_ids": sent,
+    }
+    state_path, log_path = folder / "bob.json", folder / "log.jsonl"
+    state_path.write_text(json.dumps(state), encoding="utf-8")
+    log_path.write_text("".join(json.dumps(ev) + "\n" for ev in events), encoding="utf-8")
+    return state_path, log_path
+
+
+def test_theft_point_counts_sent_messages(session_pair, tmp_path):
+    """A message the victim sent before the theft is deleted_key, also after his last received.
+
+    Bob receives msg_id 1, sends 2 and only then is robbed; 3 leaves after the theft on the
+    same sending chain. Without 2 in sent_msg_ids, Eve would place it after the theft.
+    """
+    alice, bob = session_pair  # Bob accepted Alice's first message, msg_id 1
+    before = bob.encrypt(b"antes del robo")  # msg_id 2
+    stolen = Session.from_dict(bob.to_dict())  # the copy of the state, right now
+    after = bob.encrypt("después del robo".encode())  # msg_id 3
+    events = [stored_event(2, "bob", before), stored_event(3, "bob", after)]
+
+    state, log = write_attack_input(tmp_path, stolen, [], [1], [2], events)
+    assert attack(state, log, "bob", "alice") == [
+        AttackRow(2, "bob", False, None, "deleted_key"),
+        AttackRow(3, "bob", True, "después del robo", "sending_chain"),
+    ]
+    # With only seen_msg_ids, the theft would be at 1 and msg_id 2 after it, wrongly.
+    state, log = write_attack_input(tmp_path, stolen, [], [1], [], events)
+    assert attack(state, log, "bob", "alice")[0].reason == "new_ratchet_key"
+
+
+def test_attack_reads_archived_session(
+    alice_identity, bob_identity, bob_store, bob_bundle, bob_bundle_no_opk, tmp_path
+):
+    """A message of an archived session is read with it, as the client would (section 5.6).
+
+    Bob had a first session with Alice and then a second one, now the active one. After the
+    theft Alice writes on both, and Eve reads both messages.
+    """
+    old_alice = Session.start(alice_identity, bob_bundle)
+    old_bob, _ = Session.accept(bob_identity, bob_store, old_alice.encrypt(b"uno"))  # msg_id 1
+    new_alice = Session.start(alice_identity, bob_bundle_no_opk)
+    new_bob, _ = Session.accept(bob_identity, bob_store, new_alice.encrypt(b"dos"))  # msg_id 2
+    events = [
+        stored_event(3, "alice", old_alice.encrypt("por la sesión vieja".encode())),
+        stored_event(4, "alice", new_alice.encrypt("por la sesión nueva".encode())),
+    ]
+
+    state, log = write_attack_input(tmp_path, new_bob, [old_bob], [1, 2], [], events)
+    assert attack(state, log, "bob", "alice") == [
+        AttackRow(3, "alice", True, "por la sesión vieja", "receiving_chain"),
+        AttackRow(4, "alice", True, "por la sesión nueva", "receiving_chain"),
+    ]
+    # Without the archived session, Eve reads only the message of the active one.
+    state, log = write_attack_input(tmp_path, new_bob, [], [1, 2], [], events)
+    assert [row.readable for row in attack(state, log, "bob", "alice")] == [False, True]
 
 
 def test_attack_row_is_frozen():

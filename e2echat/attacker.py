@@ -2,7 +2,9 @@
 
 Eve replays the stolen state of the victim over the traffic recorded in server_log.jsonl.
 The decryption logic is Juan's PassiveMirror (mirror.py): this module reads the log,
-loads the stolen state, tells the mirror what it needs and writes what Eve could read.
+loads the stolen state, gives one mirror to each session the victim had with the peer
+(the active one and the archived ones), tells them what they need and writes what Eve
+could read.
 The comparison columns come from Juan's baselines.py, imported only with a script.
 
 Command line, from the repository root:
@@ -26,11 +28,11 @@ from pathlib import Path
 from e2echat.encoding import b64d
 from e2echat.envelope import Header
 from e2echat.errors import E2EChatError, EncodingError
-from e2echat.mirror import PassiveMirror
+from e2echat.mirror import Attempt, PassiveMirror
 from e2echat.protocol import EventLog, read_events
 from e2echat.session import Session
 
-STATE_VERSION = 1  # section 5.15 of the master plan
+STATE_VERSION = 2  # section 5.15 of the master plan
 POLL = 0.2  # seconds between two reads of Eve's log in follow mode
 DEFAULT_OUT = Path("logs/attack_log.jsonl")
 
@@ -77,29 +79,38 @@ def _load_state(path: Path, victim: str, peer: str) -> dict:
     sessions = state.get("sessions")
     if not isinstance(sessions, dict) or peer not in sessions:
         raise ValueError(f"El estado robado de {victim} no tiene una sesión con {peer}.")
-    seen = state.get("seen_msg_ids")
-    if not isinstance(seen, list) or not all(isinstance(msg_id, int) for msg_id in seen):
-        raise ValueError(f"El estado robado de {victim} no tiene la lista seen_msg_ids.")
+    archived = state.get("archived_sessions")
+    by_peer = isinstance(archived, dict) and all(isinstance(old, list) for old in archived.values())
+    if not by_peer:
+        raise ValueError(f"El estado robado de {victim} no tiene el campo archived_sessions.")
+    for name in ("seen_msg_ids", "sent_msg_ids"):
+        msg_ids = state.get(name)
+        if not isinstance(msg_ids, list) or not all(isinstance(m, int) for m in msg_ids):
+            raise ValueError(f"El estado robado de {victim} no tiene la lista {name}.")
     return state
 
 
 class _Attacker:
-    """The stolen state and the mirror over it: what attack and follow share."""
+    """The stolen state and the mirrors over it: what attack and follow share."""
 
     def __init__(self, state_path: Path, victim: str, peer: str) -> None:
         state = _load_state(state_path, victim, peer)
         try:
-            session = Session.from_dict(state["sessions"][peer])
+            # The active session first, then the archived ones, the most recent first:
+            # the order in which the victim's client tries them (section 5.6).
+            sessions = [Session.from_dict(state["sessions"][peer])] + [
+                Session.from_dict(data) for data in state["archived_sessions"].get(peer, [])
+            ]
         except (E2EChatError, KeyError, TypeError, ValueError) as exc:
             raise ValueError(
-                f"La sesión de {victim} con {peer} en el estado robado está dañada: {exc!r}"
+                f"Una sesión de {victim} con {peer} en el estado robado está dañada: {exc!r}"
             ) from exc
-        self.mirror = PassiveMirror(session.ratchet, session.ad)
+        self.mirrors = [PassiveMirror(session.ratchet, session.ad) for session in sessions]
         self.victim = victim
         self.peer = peer
         # The moment of the theft: a message is after it when its msg_id is greater than
-        # every msg_id the victim had processed (section 5.15).
-        self.theft = max(state["seen_msg_ids"], default=0)
+        # every msg_id the victim had processed or sent (section 5.15).
+        self.theft = max([*state["seen_msg_ids"], *state["sent_msg_ids"]], default=0)
         self.count = 0  # messages of the conversation so far, for the script's labels
         self.last_msg_id = 0
 
@@ -137,7 +148,7 @@ class _Attacker:
         except EncodingError as exc:
             print(f"Aviso: el mensaje {msg_id} trae un encabezado ilegible ({exc}).", flush=True)
             return self.count, None
-        result = self.mirror.attempt(
+        result = self._attempt(
             header,
             ciphertext,
             sent_by_victim=event["from"] == self.victim,
@@ -149,6 +160,22 @@ class _Attacker:
         return self.count, AttackRow(
             msg_id, event["from"], result.readable, plaintext, result.reason
         )
+
+    def _attempt(self, header: Header, ciphertext: bytes, **context: bool) -> Attempt:
+        """Try one message with each stolen session, the active one first.
+
+        The first mirror that reads it gives the row. A mirror that fails stays as it
+        was, so the next ones try a clean copy; when none reads the message, the reason
+        is the one of the active session.
+        """
+        first = None
+        for mirror in self.mirrors:
+            result = mirror.attempt(header, ciphertext, **context)
+            if result.readable:
+                return result
+            if first is None:
+                first = result
+        return first
 
 
 def _attack_recorded(attacker: _Attacker, log_path: Path) -> list[AttackRow]:
@@ -166,8 +193,8 @@ def _attack_recorded(attacker: _Attacker, log_path: Path) -> list[AttackRow]:
 def attack(state_path: Path, log_path: Path, victim: str, peer: str) -> list[AttackRow]:
     """Try every stored message between victim and peer, in msg_id order.
 
-    A message is after the theft when its msg_id is greater than the largest
-    seen_msg_ids value of the stolen state.
+    A message is after the theft when its msg_id is greater than every value of
+    seen_msg_ids and sent_msg_ids in the stolen state.
     """
     return _attack_recorded(_Attacker(state_path, victim, peer), log_path)
 

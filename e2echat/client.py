@@ -5,18 +5,23 @@ The state file, state/<user>.json, is written atomically (a temporary file and t
 os.replace), so a copy taken at any moment is consistent:
 
     {
-      "version": 1,
+      "version": 2,
       "user": "bob",
       "identity": IdentityKeyPair.to_dict(),
       "prekeys": PreKeyStore.to_dict(),
       "sessions": {"alice": Session.to_dict()},
+      "archived_sessions": {"alice": [Session.to_dict()]},
       "seen_msg_ids": [1, 2, 3, 6, 8],
+      "sent_msg_ids": [4, 5],
       "known_identities": {"alice": IdentityPublicKey.to_dict()}
     }
 
-seen_msg_ids are the messages already processed; the attacker takes the moment of the
-theft from their maximum. Persistence rules (section 6.8): R1, save before sending;
-R2, decrypt, save and only then ack; R3, discard duplicates by msg_id.
+sessions holds the active session with each contact, the one used to send, and
+archived_sessions the previous ones, the most recent first, so that a message of an
+earlier session still decrypts (rule of section 5.6). seen_msg_ids are the messages
+already processed and sent_msg_ids the ones sent with Eve's ok; the attacker takes the
+moment of the theft from the maximum of both. Persistence rules (section 6.8): R1, save
+before sending; R2, decrypt, save and only then ack; R3, discard duplicates by msg_id.
 
 Command line, from the repository root:
 
@@ -46,7 +51,10 @@ from e2echat.keys import IdentityKeyPair, IdentityPublicKey, PreKeyBundle, PreKe
 from e2echat.protocol import decode_message, encode_message
 from e2echat.session import Session, WireMessage
 
-STATE_VERSION = 1
+STATE_VERSION = 2
+# Previous sessions kept per contact. Two clients that start a session at the same time
+# need one; the rest cover a peer that starts over several times in a row.
+MAX_ARCHIVED_SESSIONS = 5
 # One-time prekeys created with a new identity and at each replenishment.
 ONE_TIME_PREKEYS = 20
 # On Windows, os.replace fails while another process holds the state file open (a copy
@@ -74,8 +82,10 @@ class ChatClient:
         self.user = user
         self.server_url = server_url
         self.state_path = Path(state_dir) / f"{user}.json"
-        self.sessions: dict[str, Session] = {}
+        self.sessions: dict[str, Session] = {}  # the active session with each contact
+        self.archived_sessions: dict[str, list[Session]] = {}  # the most recent first
         self.seen_msg_ids: set[int] = set()
+        self.sent_msg_ids: set[int] = set()
         self.known_identities: dict[str, IdentityPublicKey] = {}
         # A new identity is registered on connect even if Eve knows the user (see connect).
         self._new_identity = not self.state_path.exists()
@@ -112,7 +122,12 @@ class ChatClient:
         self.identity = IdentityKeyPair.from_dict(data["identity"])
         self.store = PreKeyStore.from_dict(data["prekeys"])
         self.sessions = {peer: Session.from_dict(s) for peer, s in data["sessions"].items()}
+        self.archived_sessions = {
+            peer: [Session.from_dict(s) for s in archived]
+            for peer, archived in data["archived_sessions"].items()
+        }
         self.seen_msg_ids = set(data["seen_msg_ids"])
+        self.sent_msg_ids = set(data["sent_msg_ids"])
         self.known_identities = {
             peer: IdentityPublicKey.from_dict(key) for peer, key in data["known_identities"].items()
         }
@@ -128,7 +143,12 @@ class ChatClient:
             "identity": self.identity.to_dict(),
             "prekeys": self.store.to_dict(),
             "sessions": {peer: session.to_dict() for peer, session in self.sessions.items()},
+            "archived_sessions": {
+                peer: [session.to_dict() for session in archived]
+                for peer, archived in self.archived_sessions.items()
+            },
             "seen_msg_ids": sorted(self.seen_msg_ids),
+            "sent_msg_ids": sorted(self.sent_msg_ids),
             "known_identities": {
                 peer: key.to_dict() for peer, key in self.known_identities.items()
             },
@@ -232,10 +252,13 @@ class ChatClient:
 
         The msg_ids seen with the previous Eve would make R3 drop the new messages, and
         none of the old ones can come back (a new Eve has empty queues), so they are
-        forgotten. It runs in the receiving task, before the deliveries that follow.
+        forgotten. So are the ones sent: they belong to the old log and would place the
+        theft wrongly in the new one. It runs in the receiving task, before the
+        deliveries that follow.
         """
-        if self.seen_msg_ids:
+        if self.seen_msg_ids or self.sent_msg_ids:
             self.seen_msg_ids.clear()
+            self.sent_msg_ids.clear()
             self._save()
 
     # ------------------------------------------------------------------ messages
@@ -245,7 +268,7 @@ class ChatClient:
 
         R3: a msg_id already processed is acknowledged and dropped in silence. A message
         that the core rejects (any E2EChatError) is reported, marked as seen and
-        acknowledged; the session stays as it was, because decryption is transactional.
+        acknowledged; the sessions stay as they were, because decryption is transactional.
         R2: a readable message is saved before its ack, then queued for next_message.
         """
         msg_id, sender = message["msg_id"], message["from"]
@@ -253,21 +276,9 @@ class ChatClient:
             await self._ack(msg_id)
             return
 
-        session = self.sessions.get(sender)
         try:
             wire = WireMessage.from_dict(message["message"])
-            # Rule of section 5.6: a new session if there is none or the initial header
-            # belongs to another one; otherwise decrypt, which ignores a repeated initial.
-            if session is None or (
-                wire.initial is not None and not session.matches_initial(wire.initial)
-            ):
-                session, plaintext = Session.accept(self.identity, self.store, wire)
-                skipped_before = 0
-                self.sessions[sender] = session
-                self._remember_identity(sender, session.peer_identity())
-            else:
-                skipped_before = session.ratchet.summary()["skipped"]
-                plaintext = session.decrypt(wire)
+            session, plaintext, skipped_before = self._decrypt_from(sender, wire)
         except E2EChatError as exc:
             self._show(f"Aviso: se descarta el mensaje {msg_id} de {sender}: {exc}")
             self.seen_msg_ids.add(msg_id)
@@ -289,6 +300,68 @@ class ChatClient:
             self._show(
                 f"Aviso: faltan {missing} mensajes de {sender}; sus claves quedan guardadas."
             )
+
+    def _decrypt_from(self, sender: str, wire: WireMessage) -> tuple[Session, bytes, int]:
+        """Decrypt a message of sender with the rule of section 5.6.
+
+        A message with an initial header goes to the session that header created, active
+        or archived, and to a new session (Session.accept) when none of them did. A
+        message without one tries the active session and then the archived ones, the most
+        recent first. The session that decrypts becomes the active one.
+
+        Returns that session, the plaintext and the skipped keys the session held before.
+        When nothing decrypts it raises the E2EChatError of the active session, or of
+        accept; a session that fails stays as it was, because decryption is transactional.
+        """
+        candidates = self._sessions_with(sender)
+        if wire.initial is not None:
+            # At most one session can match: the initial header names the X3DH it comes from.
+            candidates = [s for s in candidates if s.matches_initial(wire.initial)]
+        if not candidates:
+            # No session yet, or an initial header of none of them: a new session.
+            # Without an initial header, accept raises ProtocolError.
+            session, plaintext = Session.accept(self.identity, self.store, wire)
+            self._activate(sender, session)
+            return session, plaintext, 0
+
+        failure = None
+        for session in candidates:
+            skipped_before = session.ratchet.summary()["skipped"]
+            try:
+                plaintext = session.decrypt(wire)
+            except E2EChatError as exc:
+                if failure is None:
+                    failure = exc  # the error of the active session, if it was tried
+                continue
+            self._activate(sender, session)
+            return session, plaintext, skipped_before
+        raise failure
+
+    def _sessions_with(self, peer: str) -> list[Session]:
+        """The sessions with peer in the order they are tried: active, then archived."""
+        active = self.sessions.get(peer)
+        return ([active] if active is not None else []) + self.archived_sessions.get(peer, [])
+
+    def _activate(self, peer: str, session: Session) -> None:
+        """Make session the active one with peer; the one it replaces goes to the archive.
+
+        So both clients end up in the same session after starting one at the same time:
+        each one switches to the session of the last message it decrypted. The archive
+        keeps the MAX_ARCHIVED_SESSIONS most recent. The identity of the new active
+        session is remembered, with a warning if it changed. The caller saves the state.
+        """
+        active = self.sessions.get(peer)
+        if session is active:
+            return
+        archived = [s for s in self.archived_sessions.get(peer, []) if s is not session]
+        if active is not None:
+            archived.insert(0, active)
+        if archived:
+            self.archived_sessions[peer] = archived[:MAX_ARCHIVED_SESSIONS]
+        else:
+            self.archived_sessions.pop(peer, None)
+        self.sessions[peer] = session
+        self._remember_identity(peer, session.peer_identity())
 
     async def _ack(self, msg_id: int) -> None:
         """Confirm a message to Eve. An ack has no reply, so it skips _request."""
@@ -344,11 +417,12 @@ class ChatClient:
     # ------------------------------------------------------------------ public interface
 
     async def send_text(self, to: str, text: str) -> None:
-        """Encrypt text for to, save the state, send it and wait for Eve's ok.
+        """Encrypt text with the active session with to, save, send it and wait for Eve's ok.
 
-        Creates the session from Eve's bundle when there is none with to. Raises
-        ProtocolError if Eve does not know to, SignatureError (with no session created)
-        if the bundle does not verify, and ConnectionError if not connected.
+        Creates the session from Eve's bundle when there is none with to. The msg_id of
+        Eve's ok goes to sent_msg_ids, saved again. Raises ProtocolError if Eve does not
+        know to, SignatureError (with no session created) if the bundle does not verify,
+        and ConnectionError if not connected.
         """
         if self._receiver is None or self._receiver.done():
             # Checked before encrypting: a key spent on a message that never leaves
@@ -357,7 +431,13 @@ class ChatClient:
         await self._ensure_session(to)
         wire = self.sessions[to].encrypt(text.encode("utf-8"))
         self._save()  # R1: the advanced sending chain is on disk before the message leaves
-        await self._request({"type": "send", "to": to, "message": wire.to_dict()})
+        reply = await self._request({"type": "send", "to": to, "message": wire.to_dict()})
+        # With it, the attacker knows that a copy of the state taken from now on comes
+        # after this message, whose key was already deleted (section 5.15).
+        msg_id = reply.get("msg_id")
+        if isinstance(msg_id, int):
+            self.sent_msg_ids.add(msg_id)
+            self._save()
 
     async def _ensure_session(self, to: str) -> None:
         """Create the session with to from Eve's bundle, unless there is one already.
@@ -370,9 +450,7 @@ class ChatClient:
         reply = await self._request({"type": "fetch_bundle", "user": to})
         bundle = PreKeyBundle.from_dict({k: v for k, v in reply.items() if k != "type"})
         if to not in self.sessions:  # unless the peer wrote first in the meantime
-            session = Session.start(self.identity, bundle)
-            self.sessions[to] = session
-            self._remember_identity(to, session.peer_identity())
+            self._activate(to, Session.start(self.identity, bundle))
             self._save()
 
     async def next_message(self) -> tuple[str, str]:

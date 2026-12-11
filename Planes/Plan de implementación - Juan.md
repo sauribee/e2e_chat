@@ -481,9 +481,12 @@ El nombre de cada función de prueba y lo que comprueba. Se puede añadir lo que
 | `test_restart_both_clients` | Se cierran y se reabren los dos clientes con los mismos archivos de estado, y la conversación sigue. |
 | `test_r1_state_saved_before_send` | Si el envío falla después de guardar, el estado guardado ya tiene $N_s$ avanzado: no se repite una clave. |
 | `test_r3_duplicate_discarded` | Un `deliver` repetido con el mismo `msg_id` se descarta sin error. |
-| `test_reregisters_after_server_restart` | Con una Eve nueva, el cliente se registra de nuevo, vacía `seen_msg_ids` (la Eve nueva numera desde $1$) y la conversación sigue. |
+| `test_reregisters_after_server_restart` | Cada envío anota su `msg_id` en `sent_msg_ids` en cuanto vuelve el `ok`. Con una Eve nueva, el cliente se registra de nuevo, vacía `seen_msg_ids` y `sent_msg_ids` (la Eve nueva numera desde $1$) y la conversación sigue. |
 | `test_reregisters_with_new_state` | Con la carpeta de estado vacía y la misma Eve, que ya conoce al usuario, el cliente se registra de nuevo y el primer mensaje del otro se descifra. |
-| `test_state_file_is_valid_json` | El archivo de estado tiene la forma de la sección 5.15 del maestro y no quedan temporales. |
+| `test_simultaneous_start_converges` | Alice y Bob inician sesión a la vez y sus mensajes se cruzan dos veces: todos se descifran, sin avisos, y el primer intercambio sin cruce los deja en la misma sesión, con la otra archivada (sección 5.6 del maestro). |
+| `test_archive_keeps_five_sessions` | Alice empieza de cero siete veces; Bob guarda sus cinco sesiones anteriores, de la más reciente a la más vieja, y avisa una vez por cada identidad nueva. |
+| `test_rejects_state_of_version_1` | Un archivo de estado de la versión 1 lanza `ValueError` y queda como estaba. |
+| `test_state_file_is_valid_json` | El archivo de estado tiene la forma de la sección 5.15 del maestro, en su versión 2, y no quedan temporales. |
 | `test_safety_numbers_match` | `safety_number` da lo mismo en los dos clientes. |
 
 **`tests/test_integration.py`** (sección 7.5 del maestro):
@@ -493,7 +496,7 @@ El nombre de cada función de prueba y lo que comprueba. Se puede añadir lo que
 | `test_one_process_script` | El guion con dos `Session` y una lista que hace de Eve, con A5 perdido. Es la prueba del hito 2. |
 | `test_network_script_and_attacker` | Eve en `127.0.0.1` con `drop` de $\{7\}$, dos clientes, el guion por la red, la copia del estado de Bob tras A6 y `attack()` sobre el registro: los catorce `reason` de la tabla. |
 
-**`tests/test_attacker.py`**: `test_attack_rows_match_table`, `test_theft_point_from_seen_msg_ids`, `test_attack_log_events` (`state_loaded`, un `attempt` por mensaje y los `baseline` con `--comparison`) y `test_follow_picks_new_lines` (en un hilo, con `stop`).
+**`tests/test_attacker.py`**: `test_attack_rows_match_table`, `test_theft_point_from_seen_and_sent_msg_ids`, `test_theft_point_counts_sent_messages` (un mensaje que la víctima envió antes del robo, después de su último recibido, sale `deleted_key`), `test_attack_reads_archived_session` (una sesión archivada del estado robado lee sus mensajes), `test_attack_log_events` (`state_loaded`, un `attempt` por mensaje y los `baseline` con `--comparison`) y `test_follow_picks_new_lines` (en un hilo, con `stop`).
 
 **`tests/test_dashboard.py`**: `test_iter_events_in_order` (por `time`, a igual `time` primero el evento de Eve, y cada uno con su `source`), `test_iter_events_follow`, `test_replay_keeps_order`, `test_routes_return_200` (`/`, `/panel.css`, `/panel.js` y `/guion.json`), `test_sse_format` (cada evento como `data: {...}` y una línea en blanco; `/events` no se cierra solo, ni al acabar una repetición, así que la prueba lee los eventos que espera y corta) y `test_binds_only_localhost`.
 

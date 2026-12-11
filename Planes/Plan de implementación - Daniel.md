@@ -430,7 +430,7 @@ Es la pieza que une tu X3DH con el `DoubleRatchet` de Juan, según la sección 7
 - El mismo primer mensaje aceptado dos veces con `accept`: la segunda lanza `UnknownPreKeyError`.
 - Después de la primera respuesta de Bob, los mensajes de Alice ya no llevan `initial`.
 
-Un caso que queda fuera: que Alice y Bob inicien sesión a la vez. En la demostración solo inicia Alice.
+Que Alice y Bob inicien sesión a la vez no cambia la sesión: lo resuelve el cliente, que guarda varias sesiones por contacto y se queda con la que descifra (regla de la sección 5.6 del maestro, desde la versión 2 del contrato). De `Session` solo pide lo que ya da: `matches_initial` y un `decrypt` transaccional, que la deja intacta cuando el mensaje es de otra sesión. En la demostración solo inicia Alice.
 
 **Mientras no está `ratchet.py`** (paso Juan 6), escribes la sesión contra el contrato y la pruebas en cuanto llegue el trinquete de verdad.
 

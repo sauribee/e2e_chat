@@ -26,13 +26,17 @@ STATE_FIELDS = {
     "identity",
     "prekeys",
     "sessions",
+    "archived_sessions",
     "seen_msg_ids",
+    "sent_msg_ids",
     "known_identities",
 }
 # Section 6.6 of the master plan: twelve groups of five digits.
 SAFETY_FORMAT = re.compile(r"^\d{5}( \d{5}){11}$")
 # One-time prekeys of a new client (section 9 of Santiago's plan).
 NEW_CLIENT_PREKEYS = 20
+# Previous sessions a client keeps per contact (section 5.15 of the master plan).
+ARCHIVED_PER_CONTACT = 5
 
 
 # ------------------------------------------------------------------ helpers
@@ -76,6 +80,25 @@ def header_counter(message: dict) -> int:
 async def receive(client) -> tuple[str, str]:
     """The next decrypted message of client; fails the test if none comes within TIMEOUT."""
     return await asyncio.wait_for(client.next_message(), TIMEOUT)
+
+
+async def send_crossed(first, second, first_text: str, second_text: str) -> None:
+    """Both clients encrypt and save a message before either one is delivered.
+
+    As when both people press Enter within the network delay: each message goes out with
+    the active session its sender had, and they cross on the way.
+    """
+    outgoing = []
+    for client, peer, text in ((first, second, first_text), (second, first, second_text)):
+        wire = client.sessions[peer.user].encrypt(text.encode("utf-8"))
+        client._save()  # R1
+        outgoing.append({"type": "send", "to": peer.user, "message": wire.to_dict()})
+    await asyncio.gather(first._request(outgoing[0]), second._request(outgoing[1]))
+
+
+def warnings(shown: list[str]) -> list[str]:
+    """The warnings among the lines a client showed."""
+    return [line for line in shown if line.startswith("Aviso")]
 
 
 async def nothing_received(client) -> None:
@@ -205,16 +228,18 @@ async def test_reregisters_after_server_restart(make_client, make_relay, relay):
     for text in ("uno", "dos"):
         await alice.send_text("bob", text)
         assert await receive(bob) == ("alice", text)
+    # The msg_id of each ok is saved as soon as send_text returns.
+    assert read_state(alice)["sent_msg_ids"] == [1, 2]
     await bob.send_text("alice", "tres")
     assert await receive(alice) == ("bob", "tres")
-    assert read_state(bob)["seen_msg_ids"] == [1, 2]
+    assert (read_state(bob)["seen_msg_ids"], read_state(bob)["sent_msg_ids"]) == ([1, 2], [3])
     await alice.close()
     await bob.close()
 
     new_eve = await make_relay()
     bob = await make_client("bob", state_dir=bob.state_path.parent, url=new_eve.url)
     assert [e["user"] for e in events(new_eve.log_path, "registered")] == ["bob"]
-    assert read_state(bob)["seen_msg_ids"] == []
+    assert (read_state(bob)["seen_msg_ids"], read_state(bob)["sent_msg_ids"]) == ([], [])
 
     alice = await make_client("alice", state_dir=alice.state_path.parent, url=new_eve.url)
     await alice.send_text("bob", "cuatro")
@@ -223,7 +248,7 @@ async def test_reregisters_after_server_restart(make_client, make_relay, relay):
     assert await receive(bob) == ("alice", "cuatro")
     await bob.send_text("alice", "cinco")
     assert await receive(alice) == ("bob", "cinco")
-    assert read_state(bob)["seen_msg_ids"] == [1]
+    assert (read_state(bob)["seen_msg_ids"], read_state(bob)["sent_msg_ids"]) == ([1], [2])
 
 
 async def test_reregisters_with_new_state(make_client, relay, tmp_path):
@@ -247,6 +272,74 @@ async def test_reregisters_with_new_state(make_client, relay, tmp_path):
     assert await receive(alice) == ("bob", "dos")
 
 
+async def test_simultaneous_start_converges(make_client):
+    """Alice and Bob start a session at the same time and their messages cross twice.
+
+    Each one accepts the session of the other and archives its own; every message
+    decrypts, and the first exchange that does not cross leaves both in the same session
+    (rule of section 5.6).
+    """
+    alice = await make_client("alice")
+    bob = await make_client("bob")
+    shown = []
+    alice._show = bob._show = shown.append
+    await alice._ensure_session("bob")  # both use /chat at the same time
+    await bob._ensure_session("alice")
+
+    await send_crossed(alice, bob, "A1", "B1")
+    assert await receive(bob) == ("alice", "A1")
+    assert await receive(alice) == ("bob", "B1")
+    await send_crossed(alice, bob, "A2", "B2")
+    assert await receive(bob) == ("alice", "A2")
+    assert await receive(alice) == ("bob", "B2")
+    await alice.send_text("bob", "A3")
+    assert await receive(bob) == ("alice", "A3")
+    await bob.send_text("alice", "B3")
+    assert await receive(alice) == ("bob", "B3")
+
+    # The same session on both sides: the same X3DH, so the same EK_A.
+    assert alice.sessions["bob"].initial_ek == bob.sessions["alice"].initial_ek
+    assert len(read_state(alice)["archived_sessions"]["bob"]) == 1
+    assert len(read_state(bob)["archived_sessions"]["alice"]) == 1
+    assert warnings(shown) == []  # nothing discarded and no identity changed
+
+
+async def test_archive_keeps_five_sessions(make_client, tmp_path):
+    """Alice starts over seven times; Bob keeps her five previous sessions, newest first."""
+    bob = await make_client("bob")
+    shown = []
+    bob._show = shown.append
+    alices = []
+    for number in range(ARCHIVED_PER_CONTACT + 2):
+        alice = await make_client("alice", state_dir=tmp_path / f"state-alice-{number}")
+        await alice.send_text("bob", f"hola {number}")
+        assert await receive(bob) == ("alice", f"hola {number}")
+        await alice.close()
+        alices.append(alice)
+
+    identities = [alice.identity.public().to_dict() for alice in alices]
+    state = read_state(bob)
+    assert state["sessions"]["alice"]["peer"] == identities[-1]
+    archived = [session["peer"] for session in state["archived_sessions"]["alice"]]
+    assert archived == identities[-2 : -2 - ARCHIVED_PER_CONTACT : -1]
+    assert len(warnings(shown)) == len(alices) - 1  # each new identity, once
+
+
+async def test_rejects_state_of_version_1(make_client):
+    """A state file of version 1 raises ValueError and is left as it was (section 5.15)."""
+    bob = await make_client("bob")
+    await bob.close()
+    state = read_state(bob)
+    state["version"] = 1
+    del state["archived_sessions"], state["sent_msg_ids"]
+    bob.state_path.write_text(json.dumps(state), encoding="utf-8")
+    before = bob.state_path.read_bytes()
+
+    with pytest.raises(ValueError):
+        await make_client("bob", state_dir=bob.state_path.parent, connect=False)
+    assert bob.state_path.read_bytes() == before
+
+
 async def test_state_file_is_valid_json(make_client):
     """The state file has the shape of section 5.15, and no temporary file is left."""
     alice = await make_client("alice")
@@ -259,13 +352,14 @@ async def test_state_file_is_valid_json(make_client):
 
     raw = bob.state_path.read_bytes()
     assert b"\r" not in raw  # LF line ends, two-space indentation
-    assert raw.startswith(b'{\n  "version": 1,\n')
+    assert raw.startswith(b'{\n  "version": 2,\n')
     assert raw.endswith(b"}\n")
     state = json.loads(raw.decode("utf-8"))
     assert set(state) == STATE_FIELDS
-    assert (state["version"], state["user"]) == (1, "bob")
+    assert (state["version"], state["user"]) == (2, "bob")
     assert set(state["sessions"]) == {"alice"}
-    assert state["seen_msg_ids"] == [1]
+    assert state["archived_sessions"] == {}
+    assert (state["seen_msg_ids"], state["sent_msg_ids"]) == ([1], [2])
     assert state["known_identities"] == {"alice": alice.identity.public().to_dict()}
     assert [p.name for p in bob.state_path.parent.iterdir()] == ["bob.json"]
 

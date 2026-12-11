@@ -303,7 +303,7 @@ Quedan fuera de Git, en `.gitignore`: `.venv/`, `state/` y `state-*/` (el estado
 
 ## 5. Contrato entre módulos
 
-Es el primer entregable (hito 1). Se pensó para escribirlo entre los tres en una sola sesión, el paso Común 1, con los cuerpos de las funciones vacíos (`raise NotImplementedError`) y sus docstrings, antes que el código. El código llegó antes, escrito contra este mismo texto, y en Común 1 Santiago, con el visto bueno de Daniel y de Juan, repasó el contrato contra lo que había en `main` y confirmó los puntos que el código había añadido: esta es la versión 1. Cambiarla pide acuerdo de los tres y una nueva versión.
+Es el primer entregable (hito 1). Se pensó para escribirlo entre los tres en una sola sesión, el paso Común 1, con los cuerpos de las funciones vacíos (`raise NotImplementedError`) y sus docstrings, antes que el código. El código llegó antes, escrito contra este mismo texto, y en Común 1 Santiago, con el visto bueno de Daniel y de Juan, repasó el contrato contra lo que había en `main` y confirmó los puntos que el código había añadido: esa fue la versión 1. La versión 2, también con el visto bueno de Daniel y de Juan, cambia la regla del cliente al recibir (sección 5.6) y el formato del estado (sección 5.15): el cliente guarda sus sesiones anteriores con cada contacto y los `msg_id` que envía, y así resuelve el inicio simultáneo y fecha bien el robo (preguntas 13 y 14 de la sección 10.4). Otro cambio pide acuerdo de los tres y otra versión.
 
 ### 5.1 Primitivas (`primitives.py`)
 
@@ -547,7 +547,13 @@ class Session:
     def from_dict(cls, data: dict) -> "Session": ...
 ```
 
-Regla del cliente al recibir: si no hay sesión con el remitente, o el mensaje trae un `initial` que no corresponde a la sesión que hay (`matches_initial` falso), la sesión se crea con `Session.accept`; si no, se descifra con `decrypt`, que ignora un `initial` repetido.
+Regla del cliente al recibir, con varias sesiones por contacto como en Signal. El cliente guarda con cada contacto una sesión activa, con la que envía, y hasta $5$ sesiones archivadas, de la más reciente a la más vieja (sección 5.15):
+
+- un mensaje con `initial` se descifra con la sesión, activa o archivada, que ese `initial` creó (`matches_initial`), y `decrypt` ignora el `initial` repetido; si ninguna lo creó, se crea una sesión con `Session.accept`;
+- un mensaje sin `initial` se prueba con la activa y después con las archivadas;
+- la sesión que descifra queda como activa, y la que era activa pasa al archivo. Si ninguna descifra, el mensaje se descarta con un aviso y, como el descifrado es transaccional, ninguna sesión cambia.
+
+Así, si Alice y Bob se escriben por primera vez a la vez, cada uno acepta la sesión del otro sin perder la suya: todos los mensajes se descifran, y el primer intercambio que no se cruza los deja en la misma sesión (pregunta 13 de la sección 10.4).
 
 ### 5.7 Números de seguridad (`fingerprint.py`)
 
@@ -704,17 +710,21 @@ def run_comparison(script: dict) -> list[ComparisonRow]: ...  # whole script in 
 
 ```json
 {
-  "version": 1,
+  "version": 2,
   "user": "bob",
   "identity": "<IdentityKeyPair.to_dict()>",
   "prekeys": "<PreKeyStore.to_dict()>",
   "sessions": {"alice": "<Session.to_dict(), with DoubleRatchet.to_dict() inside>"},
+  "archived_sessions": {},
   "seen_msg_ids": [1, 2, 3, 6, 8],
+  "sent_msg_ids": [4, 5],
   "known_identities": {"alice": "<IdentityPublicKey.to_dict()>"}
 }
 ```
 
-`seen_msg_ids` son los mensajes que el cliente ya procesó (regla R3). El atacante lo usa para saber cuándo fue el robo: un mensaje es anterior al robo si su `msg_id` no pasa del mayor de esa lista. Si Eve se reinicia, la nueva numera desde $1$: el cliente que se registra de nuevo vacía la lista (si no, R3 descartaría los mensajes nuevos), así que el momento del robo se lee siempre contra el registro de la Eve en curso. Este punto se añadió en el paso Santiago 9 y se confirmó en la sesión de contrato (Común 1).
+El ejemplo es el estado de Bob robado después de A6. `sessions` tiene la sesión activa con cada contacto y `archived_sessions` las anteriores, como listas de `Session.to_dict()` por contacto, de la más reciente a la más vieja y con $5$ como máximo (regla de la sección 5.6). En la demostración nunca hay sesiones archivadas.
+
+`seen_msg_ids` son los mensajes que el cliente ya procesó (regla R3) y `sent_msg_ids` los que envió, con el `msg_id` que trae el `ok` de Eve (sección 5.8); al recibir ese `ok`, el cliente guarda otra vez. El atacante usa las dos listas para saber cuándo fue el robo: un mensaje es anterior al robo si su `msg_id` no pasa de $\max(\texttt{seen\_msg\_ids} \cup \texttt{sent\_msg\_ids})$. Sin los enviados, un mensaje que la víctima envió después de su último recibido y antes del robo quedaría del lado de después (pregunta 14 de la sección 10.4). Si Eve se reinicia, la nueva numera desde $1$: el cliente que se registra de nuevo vacía las dos listas (si no, R3 descartaría los mensajes nuevos), así que el momento del robo se lee siempre contra el registro de la Eve en curso. El vaciado se añadió en el paso Santiago 9 y se confirmó en la sesión de contrato (Común 1); `archived_sessions` y `sent_msg_ids` son de la versión 2, y el cliente y el atacante rechazan un estado de la versión 1.
 
 ### 5.16 Guion de la demostración (`demo/guion.json`)
 
@@ -995,7 +1005,7 @@ La escena se hace con estados nuevos (otra carpeta de estado en los tres computa
 | `/state` | Resumen del estado: $N_s$, $N_r$, $PN$, claves saltadas y las primeras cifras de $RK$, $CK_s$ y $CK_r$. |
 | `/quit` | Guarda y sale. |
 
-**Archivo de estado** `state/<usuario>.json`: identidad (con las privadas), almacén de preclaves, sesiones por contacto y los `msg_id` ya procesados (formato en la sección 5.15). Se escribe de forma atómica: a un temporal y después `os.replace`. Así, **una copia del archivo hecha en cualquier momento es coherente**, que es lo que permite que Eve lo robe con una memoria USB mientras el cliente de Bob sigue abierto.
+**Archivo de estado** `state/<usuario>.json`: identidad (con las privadas), almacén de preclaves, la sesión activa y las archivadas de cada contacto, y los `msg_id` ya procesados y los enviados (formato en la sección 5.15). Se escribe de forma atómica: a un temporal y después `os.replace`. Así, **una copia del archivo hecha en cualquier momento es coherente**, que es lo que permite que Eve lo robe con una memoria USB mientras el cliente de Bob sigue abierto.
 
 **Reglas de persistencia**, que son parte del diseño de seguridad:
 
@@ -1005,7 +1015,7 @@ La escena se hace con estados nuevos (otra carpeta de estado en los tres computa
 
 ### 6.9 El atacante de Eve (Santiago, con el espejo de Juan)
 
-**Entrada**: la copia robada de `state/bob.json` y el registro `server_log.jsonl`. **Salida**: una tabla en consola y el registro `attack_log.jsonl` con un evento `attempt` por mensaje, con su `reason`. El atacante es **pasivo** después del robo: repite la lógica de recepción de Bob sobre una copia del estado, en las dos direcciones, sin inyectar nada. Esa lógica es el espejo de Juan (`mirror.py`, sección 5.13); `attacker.py`, de Santiago, lee el registro, carga el estado robado, le pasa cada mensaje al espejo, escribe lo que este responde y añade la comparación de `baselines.py`. Un mensaje es anterior al robo si su `msg_id` no pasa del mayor que Bob había procesado (sección 5.15). Tiene dos modos:
+**Entrada**: la copia robada de `state/bob.json` y el registro `server_log.jsonl`. **Salida**: una tabla en consola y el registro `attack_log.jsonl` con un evento `attempt` por mensaje, con su `reason`. El atacante es **pasivo** después del robo: repite la lógica de recepción de Bob sobre una copia del estado, en las dos direcciones, sin inyectar nada. Esa lógica es el espejo de Juan (`mirror.py`, sección 5.13); `attacker.py`, de Santiago, lee el registro, carga el estado robado, le pasa cada mensaje al espejo, escribe lo que este responde y añade la comparación de `baselines.py`. Un mensaje es anterior al robo si su `msg_id` no pasa del mayor que Bob había procesado o enviado (sección 5.15). Si el estado robado tiene sesiones archivadas con la víctima, el atacante le da un espejo a cada una y prueba cada mensaje con la activa y después con ellas, como el cliente: Eve usa todo lo que el estado guarda. Tiene dos modos:
 
 - `python -m e2echat.attacker --state robado/bob.json --log logs/server_log.jsonl --victim bob --peer alice`: intenta todo lo grabado hasta ese momento;
 - con `--follow`, además, intenta cada mensaje nuevo en cuanto Eve lo registra y escribe `attack_log.jsonl` (o el archivo de `--out`); con `--comparison demo/guion.json` añade las celdas de la comparación. Es el modo de la demostración en vivo.
@@ -1251,7 +1261,7 @@ La pregunta de qué pide el enunciado para cada variante ya no hace falta: el en
 
 ### 9.6 Lo que ya está en `main`
 
-Santiago adelantó sus pasos contra el contrato y los probó con sustitutos de los módulos de Daniel y de Juan mientras no estaban en el repositorio. Al 11 de diciembre de 2026, con todos los módulos de Daniel (Daniel 3 a Daniel 9), todas las pruebas de Juan (las de Juan 14 las escribió Santiago), la sesión real en los clientes (Santiago 13) y el contrato en su versión 1 (Común 1) en `main`, está esto:
+Santiago adelantó sus pasos contra el contrato y los probó con sustitutos de los módulos de Daniel y de Juan mientras no estaban en el repositorio. Al 11 de diciembre de 2026, con todos los módulos de Daniel (Daniel 3 a Daniel 9), todas las pruebas de Juan (las de Juan 14 las escribió Santiago), la sesión real en los clientes (Santiago 13) y el contrato en su versión 2 en `main`, está esto:
 
 | Paso | Qué hay en `main` | Lo que falta para cerrarlo |
 |---|---|---|
@@ -1268,11 +1278,12 @@ Santiago adelantó sus pasos contra el contrato y los probó con sustitutos de l
 
 Falta entero Santiago 18. Para Daniel y Juan, esto significa:
 
-- **Todo el código se importa y `pytest` corre entero**: $626$ pruebas en el computador de Santiago; en los de Daniel y Juan se comprueba en el primer ensayo de red (Común 3).
+- **Todo el código se importa y `pytest` corre entero**: $638$ pruebas en el computador de Santiago; en los de Daniel y Juan se comprueba en el primer ensayo de red (Común 3).
 - **Los clientes usan la sesión real desde Santiago 13**: ya nadie importa `fake_session.py`, y el primer ensayo de red (Común 3) se hace con la criptografía real. `test_client.py` y `test_integration.py` (Juan 14) los prueban sobre una Eve en `127.0.0.1`: las reglas R1 a R3, el reinicio de los clientes y de Eve, y el guion entero por la red con el atacante sobre el registro.
 - **Ese código ya usa los nombres del contrato tal cual** (secciones 5.1, 5.3, 5.6, 5.7 y 5.12): cambiar una firma de esas secciones obliga a cambiar también el código de Santiago.
 - **Lo que el contrato no fijaba, Santiago lo decidió y lo escribió en su plan**, en las secciones 8 (Eve), 9 (clientes), 10 (atacante) y 11 (panel), bajo «Criterios fijados en el paso Santiago N». Las pruebas de Juan (Juan 13 a Juan 15) los comprueban; si una prueba pide otra cosa, se habla antes de cambiar el código o la prueba.
-- **El contrato es la versión 1, y con ella se alcanza el hito 1**: Santiago hizo la sesión de contrato (Común 1) solo, con el visto bueno de Daniel y de Juan; repasó la sección 5 contra el código de `main` y confirmó los puntos que el código ya usaba: `victim` en `RelayServer` y `source` en los eventos del panel (sección 5.17), el vaciado de `seen_msg_ids` con una Eve nueva (sección 5.15) y `PreKeyStore()` sin argumentos (sección 5.3); y, de los módulos de Daniel, `frozen=True` en `IdentityKeyPair` y `WireMessage` (secciones 5.3 y 5.6), `None` por omisión en la preclave de un solo uso de `PreKeyBundle` e `InitialHeader` (secciones 5.3 y 5.4), `offset=0` en `read_u32` (sección 5.1) e `iterations` en `safety_number` (sección 5.7).
+- **El contrato fue la versión 1, y con ella se alcanzó el hito 1**: Santiago hizo la sesión de contrato (Común 1) solo, con el visto bueno de Daniel y de Juan; repasó la sección 5 contra el código de `main` y confirmó los puntos que el código ya usaba: `victim` en `RelayServer` y `source` en los eventos del panel (sección 5.17), el vaciado de `seen_msg_ids` con una Eve nueva (sección 5.15) y `PreKeyStore()` sin argumentos (sección 5.3); y, de los módulos de Daniel, `frozen=True` en `IdentityKeyPair` y `WireMessage` (secciones 5.3 y 5.6), `None` por omisión en la preclave de un solo uso de `PreKeyBundle` e `InitialHeader` (secciones 5.3 y 5.4), `offset=0` en `read_u32` (sección 5.1) e `iterations` en `safety_number` (sección 5.7).
+- **La versión 2 del contrato ya está en el código**: Santiago la propuso el 11 de diciembre de 2026, con el visto bueno de Daniel y de Juan, para resolver los dos límites que quedaban (preguntas 13 y 14 de la sección 10.4). Cambia la regla del cliente al recibir (sección 5.6) y el formato del estado (sección 5.15), y solo toca `client.py` y `attacker.py`: `session.py`, `mirror.py` y `mitm.py` quedan como estaban. El guion no cambia, y la preparación de la demostración ya aparta los estados viejos, que la versión 2 rechaza (sección 8.1).
 
 ## 10. Informe y presentación
 
@@ -1287,7 +1298,7 @@ Cada uno escribe la sección de su componente; la introducción, la discusión y
 5. **Sobre del mensaje**: el cifrado autenticado con datos asociados, el nonce derivado y la desviación D2.
 6. **Arquitectura e implementación** (Santiago): los tres computadores, las capas, el protocolo de red, las reglas de persistencia, Eve y el panel.
 7. **Evaluación** (Juan): pruebas, vectores conocidos, la tabla del atacante, la comparación y la captura.
-8. **Discusión**: metadatos, agotamiento de preclaves, lo que el protocolo no protege, las desviaciones D1 a D5 y dos límites conocidos de esta implementación, el inicio simultáneo y el momento del robo (preguntas 13 y 14 de la sección 10.4).
+8. **Discusión**: metadatos, agotamiento de preclaves, lo que el protocolo no protege, las desviaciones D1 a D5 y los dos casos que llevaron a la versión 2 del contrato, el inicio simultáneo y el momento del robo (preguntas 13 y 14 de la sección 10.4).
 9. **Conclusiones** y **referencias**.
 
 ### 10.2 Las dos propiedades, en forma de enunciado
@@ -1325,8 +1336,8 @@ Como la presentación vale $60$ puntos y cada uno debe poder explicar el sistema
 10. **¿El panel hace trampa?** No: solo dibuja los registros de Eve y el estado robado; el guion está rotulado como algo que Eve no conoce (sección 6.10).
 11. **¿Por qué dos claves de identidad?** Desviación D1.
 12. **¿Por qué $5200$ vueltas de SHA-512?** Para encarecer la búsqueda de una identidad falsa con las mismas cifras (sección 6.6).
-13. **¿Qué pasa si Alice y Bob se escriben por primera vez a la vez?** Si los dos envían su primer mensaje antes de recibir el del otro, cada uno hace X3DH por su lado y, al recibir el mensaje inicial del otro, reemplaza su sesión por la que ese mensaje trae (regla del cliente de la sección 5.6). Quedan con sesiones distintas y desde ahí todos los mensajes se descartan en los dos sentidos, sin recuperación. Signal lo evita guardando varias sesiones por contacto y quedándose con la última que descifró bien (el algoritmo Sesame). Aquí es un límite conocido, que el guion no produce porque Bob empieza desconectado.
-14. **¿Cómo sabe Eve qué mensajes son anteriores al robo?** Lo deduce del estado robado: el mayor `msg_id` de `seen_msg_ids`, que solo cuenta los mensajes recibidos (sección 5.15). Un mensaje que la víctima envió después de su último recibido y antes del robo queda del lado de después: Eve da `new_ratchet_key` en lugar de `deleted_key`, y el panel avisaría antes de tiempo que perdió el hilo. Solo cambia el motivo, no si se lee, y el guion no lo produce, porque el robo ocurre justo después de que Bob recibe A6. Arreglarlo pide que el cliente anote también los `msg_id` que envía, un cambio del formato del estado.
+13. **¿Qué pasa si Alice y Bob se escriben por primera vez a la vez?** Cada uno hace X3DH por su lado y envía su primer mensaje con su `initial`. Al recibir el del otro, cada uno crea la sesión que ese mensaje trae y archiva la suya en lugar de borrarla (regla del cliente de la sección 5.6). Quedan cruzados, Alice en la sesión que empezó Bob y Bob en la de Alice, pero el mensaje siguiente lo descifra una sesión archivada del receptor, que vuelve a ser la activa; en cuanto un mensaje se contesta sin cruzarse con otro, los dos quedan en la misma sesión, y ningún mensaje se pierde. Es lo que hace Signal guardando varias sesiones por contacto (el algoritmo Sesame). La versión 1 del contrato reemplazaba la sesión y la conversación quedaba rota en los dos sentidos. El guion no lo produce, porque Bob empieza desconectado; lo prueba `test_simultaneous_start_converges`.
+14. **¿Cómo sabe Eve qué mensajes son anteriores al robo?** Por el estado robado: el mayor `msg_id` entre los que la víctima ya había procesado y los que había enviado, `seen_msg_ids` y `sent_msg_ids` (sección 5.15). Con solo los recibidos, como en la versión 1 del contrato, un mensaje que la víctima envió después de su último recibido y antes del robo quedaría del lado de después: Eve daría `new_ratchet_key` en lugar de `deleted_key`, y el panel avisaría antes de tiempo que perdió el hilo. Queda una ventana: si el cliente cae entre el `ok` de Eve y el guardado que anota el `msg_id`, ese mensaje vuelve a quedar del lado de después. Solo cambia su motivo, nunca si se lee.
 
 ## 11. Qué leer y dónde está en las notas
 
