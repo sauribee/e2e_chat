@@ -124,7 +124,7 @@ Los pasos en negrita son **entregas que otro espera** (sección 9.3 del maestro)
 | Daniel 5 y Daniel 6 | Daniel | `x3dh.py` y `fingerprint.py` | Las pruebas de la sesión (Juan 9) |
 | Daniel 8 | Daniel | `session.py` | El espejo y la comparación (Juan 10 y Juan 11) |
 | Daniel 9 | Daniel | `mitm.py` | `test_mitm.py` (Juan 12) |
-| Santiago 4 a Santiago 16 | Santiago | `protocol.py`, `server.py`, `client.py`, `attacker.py` y el panel; todo ya está en `main`, el atacante probado con sustitutos de tu espejo y tu comparación (sección 9.6 del maestro) | Sus pruebas (Juan 13 a Juan 15) |
+| Santiago 4 a Santiago 17 | Santiago | `protocol.py`, `server.py`, `client.py` con la sesión real, `attacker.py` y el panel; todo ya está en `main`, y el atacante ya se comprobó con tu espejo y tu comparación (sección 9.6 del maestro) | Sus pruebas (Juan 13 a Juan 15) y la revisión del panel 3 (Juan 16) |
 
 Hasta que llegue el paso Daniel 3 puedes escribir `envelope.py` contra el contrato de las primitivas; si te urge correrlo antes, usa la rama de Daniel.
 
@@ -504,7 +504,7 @@ Los pasos van en orden, pero sin fechas: puedes hacerlos de seguido, a tu ritmo.
 |---|---|---|---|
 | Juan 1 | Preparas tu computador (sección 2) | El repositorio (Santiago 1) | `pytest` corre en tu computador |
 | Juan 2 | Lees las secciones 1 a 3, 7.2 y 8 del doble trinquete y las secciones 2 y 3 de X3DH (sección 2, punto 6) | | Puedes dibujar las tres cadenas |
-| Común 1 | Sesión de contrato con los tres | Juan 1 y Juan 2 | Etiqueta `contrato-v1` |
+| Común 1 | Sesión de contrato. Como el código llegó antes, la hace Santiago solo, con tu visto bueno y el de Daniel: repasa la sección 5 del maestro contra el código de `main` y confirma los puntos que el código añadió (sección 9.6 del maestro) | Lo que prepara Santiago (Santiago 3) | Etiqueta `contrato-v1` |
 | Común 2 | Reunión con el profesor | Común 1 | |
 | Juan 3 | `conftest.py`, `test_primitives.py` y `test_encoding.py` | Común 1 | **En `main`** |
 | Juan 4 | `envelope.py` y `test_envelope.py` | Las primitivas (Daniel 3) | **En `main`** |
@@ -512,13 +512,13 @@ Los pasos van en orden, pero sin fechas: puedes hacerlos de seguido, a tu ritmo.
 | Juan 6 | `ratchet.py`: `kdf_rk` y `kdf_ck`; `DoubleRatchet` con su estado, `init_alice`, `init_bob`, `encrypt`, `decrypt_explained`, `_skip_message_keys`, `_dh_ratchet`, `_copy` y `_commit`; `to_dict`, `from_dict`, `summary` y las pruebas básicas de `test_ratchet.py` | Juan 4 | **`ratchet` en `main`** |
 | Juan 7 | `test_ratchet.py` completo, con los topes y la edad de las claves saltadas | Juan 6 | |
 | Juan 8 | `test_ratchet_delivery.py` con sus $300$ semillas | Juan 6 | |
-| Común 3 | Primer ensayo de red con Santiago y Daniel, en el hotspot y con la sesión real, que los clientes usan desde Santiago 13: llevas tu portátil (sección 12) | Los clientes con la sesión real (Santiago 13) | Tu portátil habla con Eve |
+| Común 3 | Primer ensayo de red con Santiago y Daniel, en el hotspot y con la sesión real, que los clientes usan desde Santiago 13: llevas tu portátil (sección 12) y corres `pytest` entero en él | Los clientes con la sesión real (Santiago 13) | Tu portátil habla con Eve y `pytest` pasa entero en él |
 | Juan 9 | Con Daniel (su paso Daniel 8), `test_session.py` y la prueba en un proceso | La sesión de Daniel (Daniel 7) | Con Común 3, el hito 2 |
 | Juan 10 | `mirror.py` y `test_mirror.py` | La sesión en `main` (Daniel 8) | **`mirror` en `main`** |
 | Juan 11 | `baselines.py`: las dos sesiones, `load_script`, `run_comparison` y `test_baselines.py` | Daniel 8 | **`baselines` en `main`** |
 | Juan 12 | `test_security.py` y `test_mitm.py` | El intermediario (Daniel 9) | |
 | Juan 13 | `test_server.py`; revisas el servidor de Santiago | El servidor (Santiago 7) | |
-| Juan 14 | `test_client.py` y `test_integration.py` | Los clientes con la sesión real (Santiago 13) | |
+| Juan 14 | `test_client.py` y `test_integration.py`; los escribió Santiago (sección 9.6 del maestro) | Los clientes con la sesión real (Santiago 13) | |
 | Común 4 | Primer ensayo completo en los tres computadores, como Bob | Juan 14 | |
 | Juan 15 | `test_attacker.py` y `test_dashboard.py` | El atacante y el panel (Santiago 15 y Santiago 16) | |
 | Común 5 | Segundo ensayo | Común 4 | |

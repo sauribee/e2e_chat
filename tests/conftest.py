@@ -167,16 +167,19 @@ async def make_client(relay, tmp_path):
     """Factory of ChatClients connected to relay, each with its state folder in tmp_path.
 
     make_client(user) uses tmp_path/"state-<user>"; pass state_dir to reopen a client
-    on the same state files, and connect=False to get it unconnected.
+    on the same state files, connect=False to get it unconnected, and url to connect it
+    to another Eve made with make_relay instead of relay.
     """
     from e2echat.client import ChatClient
 
     clients = []
 
-    async def _make(user: str, state_dir: Path | None = None, connect: bool = True):
+    async def _make(
+        user: str, state_dir: Path | None = None, connect: bool = True, url: str | None = None
+    ):
         folder = state_dir if state_dir is not None else tmp_path / f"state-{user}"
         folder.mkdir(parents=True, exist_ok=True)
-        client = ChatClient(user, relay.url, folder)
+        client = ChatClient(user, url if url is not None else relay.url, folder)
         clients.append(client)
         if connect:
             await client.connect()

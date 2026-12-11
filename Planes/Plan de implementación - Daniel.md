@@ -141,7 +141,7 @@ Abres el *pull request* hacia `main` en github.com (o con `gh pr create`, si tie
 
 Los pasos en negrita son **entregas que otro espera** (tabla de la sección 9.3 del maestro): cuando una esté en `main`, avisas en el grupo, y si ves que se va a demorar, avisas a quien la espera.
 
-**El código de Santiago ya usa tus módulos.** Santiago adelantó sus pasos (sección 9.6 del maestro), así que en `main` ya hay código que importa lo tuyo con los nombres del contrato y que no corre hasta que lo tuyo llegue: `errors` (las excepciones), `encoding` (`b64e`, `b64d`, `u32` y `read_u32`), `keys` (las cuatro clases, con `PreKeyStore()` creado sin argumentos), `fingerprint` (`safety_number` y `format_safety_number`) y, solo con `--evil swap-bundle`, `session.WireMessage` y `mitm.FakeIdentity` (sección 12). Si una firma tuya tiene que cambiar, lo hablas antes con Santiago, porque cambia también su código.
+**El código de Santiago usa tus módulos.** Santiago adelantó sus pasos (sección 9.6 del maestro), y su código importa lo tuyo con los nombres del contrato: `errors` (las excepciones), `encoding` (`b64e`, `b64d`, `u32` y `read_u32`), `keys` (las cuatro clases, con `PreKeyStore()` creado sin argumentos), `fingerprint` (`safety_number` y `format_safety_number`), `session` (`Session` en los clientes y en el atacante, `WireMessage` en los clientes y en la escena del intermediario) y, solo con `--evil swap-bundle`, `mitm.FakeIdentity` (sección 12). Si una firma tuya tiene que cambiar, lo hablas antes con Santiago, porque cambia también su código.
 
 ## 4. Lo que recibes de los demás
 
@@ -157,7 +157,7 @@ Los pasos en negrita son **entregas que otro espera** (tabla de la sección 9.3 
 
 ## 5. `errors.py`
 
-Se escribe completo en la sesión de contrato (paso Común 1), porque todos lo importan. Es corto y se da entero:
+Se pensó para escribirlo completo en la sesión de contrato (paso Común 1), porque todos lo importan; llegó a `main` antes, con el resto de tus módulos. Es corto y se da entero:
 
 ```python
 # e2echat/errors.py
@@ -473,17 +473,17 @@ Los pasos van en orden, pero sin fechas: puedes hacerlos de seguido, a tu ritmo.
 |---|---|---|---|
 | Daniel 1 | Preparas tu computador (sección 2) | El repositorio (Santiago 1) | `pytest` corre en tu computador |
 | Daniel 2 | Lees X3DH entera (secciones 1 a 4) y las secciones 3.3 y 7.1 del doble trinquete (sección 2, punto 6) | | Puedes explicar los cuatro Diffie-Hellman en la pizarra |
-| Común 1 | Sesión de contrato con los tres (unas cuatro horas): `errors.py` completo, y tus módulos con sus firmas, docstrings y `raise NotImplementedError` | Daniel 1 y Daniel 2 | Etiqueta `contrato-v1` en Git |
+| Común 1 | Sesión de contrato. Como el código llegó antes, la hace Santiago solo, con tu visto bueno y el de Juan: repasa la sección 5 del maestro contra el código de `main`, confirma las cuatro diferencias de tus módulos (sección 9.6 del maestro) y pasa a `prekey_id`, como en el contrato, el argumento de tres métodos de `PreKeyStore` (sección 5.3) | Lo que prepara Santiago (Santiago 3) | Etiqueta `contrato-v1` en Git |
 | Común 2 | Reunión con el profesor | Común 1 | |
 | Daniel 3 | `primitives.py` y `encoding.py`, hasta que pasen `test_primitives.py` y `test_encoding.py` | Las pruebas de Juan (Juan 3) | **Primitivas y `encoding` en `main`** |
 | Daniel 4 | `keys.py`: `IdentityPublicKey`, `IdentityKeyPair`, `PreKeyBundle`, `PreKeyStore` y todos los `to_dict` y `from_dict` | Daniel 3 y `test_keys.py` (Juan 5) | **`keys` en `main`**, con `test_keys.py` en verde |
 | Daniel 5 | `x3dh.py`: constantes, `kdf_x3dh`, `associated_data`, `InitialHeader`, `x3dh_initiate` y `x3dh_respond`, hasta que pase `test_x3dh.py` | Daniel 4 y `test_x3dh.py` (Juan 5) | **`x3dh` en `main`** |
 | Daniel 6 | `fingerprint.py`, con el vector de libsignal | `test_fingerprint.py` (Juan 5) | **`fingerprint` en `main`** |
 | Daniel 7 | `session.py`: `WireMessage`, `start`, `encrypt`, `accept`, `decrypt`, `matches_initial`, `to_dict` y `from_dict`; prueba a mano en un proceso: Alice y Bob conversan con X3DH y el doble trinquete reales | Daniel 5, el sobre (Juan 4) y el trinquete (Juan 6) | La conversación en un proceso funciona |
-| Común 3 | Primer ensayo de red con Santiago y Juan, en el hotspot y con la sesión real, que los clientes usan desde Daniel 10: llevas tu portátil (sección 14) | Daniel 6 y los clientes con la sesión real (Daniel 10) | Tu portátil habla con Eve |
+| Común 3 | Primer ensayo de red con Santiago y Juan, en el hotspot y con la sesión real, que los clientes usan desde Santiago 13: llevas tu portátil (sección 14) y corres `pytest` entero en él | Daniel 6 y los clientes con la sesión real (Santiago 13) | Tu portátil habla con Eve y `pytest` pasa entero en él |
 | Daniel 8 | Con Juan (su paso Juan 9), `test_session.py` en verde | Daniel 7 | **`session` en `main`**; con Común 3, el hito 2 |
 | Daniel 9 | `mitm.py` | Daniel 8 | **`mitm` en `main`** |
-| Daniel 10 | Con Santiago (su paso Santiago 13), cambias `FakeSession` por la sesión real en los clientes y repasan el guion en un solo computador | Daniel 8 | Alice y Bob conversan con criptografía real |
+| Daniel 10 | Con Santiago, repasas el guion en un solo computador con la sesión real, que los clientes usan desde Santiago 13 | Los clientes con la sesión real (Santiago 13) | Alice y Bob conversan con criptografía real |
 | Daniel 11 | Revisas el `mirror.py` y el `baselines.py` de Juan; arreglas lo que salga de la integración | El espejo y la comparación (Juan 10 y Juan 11) | |
 | Daniel 12 | `test_mitm.py` de Juan en verde; la escena del intermediario en un computador con Santiago | Daniel 9, `test_mitm.py` (Juan 12) y `swap-bundle` (Santiago 16) | |
 | Daniel 13 | Revisas el panel de Santiago; corriges lo que encuentren las pruebas de Eve y de los clientes | El panel, fase 1 (Santiago 16), y las pruebas de Juan (Juan 13 y Juan 14) | |
@@ -561,7 +561,7 @@ Con la respuesta en una línea; el desarrollo está en la sección 10.4 del maes
 
 ## 17. Lista de verificación
 
-- [ ] `errors.py` subido en la sesión de contrato.
+- [ ] `errors.py` en `main`, porque todos lo importan.
 - [ ] Ningún archivo, salvo `primitives.py`, importa `cryptography`.
 - [ ] `test_primitives.py`, `test_encoding.py`, `test_keys.py`, `test_x3dh.py`, `test_fingerprint.py`, `test_session.py` y `test_mitm.py` en verde.
 - [ ] Las privadas efímeras y las salidas $DH_i$ se sueltan al terminar X3DH.

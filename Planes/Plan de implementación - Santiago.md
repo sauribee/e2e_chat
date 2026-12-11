@@ -693,7 +693,7 @@ Los pasos van en orden, pero sin fechas: puedes hacerlos de seguido, a tu ritmo.
 | Santiago 1 | Comprobaciones del computador; el esqueleto del repositorio, `install.ps1` e invitaciones (sección 3); instalas Wireshark (sección 13) | | **Daniel y Juan pueden clonar** |
 | Santiago 2 | `scripts/echo_check.py`; lees X3DH (secciones 3.1 a 3.3 y 4.7), el resumen del doble trinquete (secciones 1 y 2) y la documentación de `websockets` | Santiago 1 | `websockets` 17 comprobado |
 | Santiago 3 | Preparas para la sesión de contrato las tablas de las secciones 5.8 y 5.9, el formato del estado, `demo/guion.json` y los puntos de entrada de la sección 5.17 en `raise NotImplementedError` | Santiago 2 | Todo listo para la sesión |
-| Común 1 | Sesión de contrato con los tres | Santiago 3 | Etiqueta `contrato-v1` |
+| Común 1 | Sesión de contrato. Como el código llegó antes, la haces solo, con el visto bueno de Daniel y de Juan: repasas la sección 5 del maestro contra el código de `main` y confirmas los puntos que el código añadió (sección 9.6 del maestro) | Santiago 3 | Etiqueta `contrato-v1` |
 | Común 2 | Reunión con el profesor | Común 1 | |
 | Santiago 4 | `protocol.py` | `errors.py` (Común 1) | En `main` |
 | Santiago 5 | `fake_session.py`; esqueleto de `server.py` (`handler`, despacho, `hello`) | Santiago 4, `encoding.py` (Daniel 3) y `keys.py` (Daniel 4) | `fake_session` en `main` |
@@ -702,10 +702,10 @@ Los pasos van en orden, pero sin fechas: puedes hacerlos de seguido, a tu ritmo.
 | Santiago 8 | `client.py`: estado, guardado atómico, `connect` con registro, tarea receptora | Santiago 7 y `keys.py` (Daniel 4) | |
 | Santiago 9 | `client.py`: `send_text`, `_on_deliver` con R1 a R3, avisos | Santiago 8 | |
 | Santiago 10 | `client.py`: consola y órdenes, con `/safety`; reinicio de los dos clientes en un computador | Santiago 9 y `fingerprint.py` (Daniel 6) | **`client` con `FakeSession` en `main`** |
-| Común 3 | **Primer ensayo de red** en el hotspot con Daniel y Juan, con la sesión real | Santiago 13 | Con la integración en un proceso (Daniel 8 y Juan 9), el hito 2 |
+| Común 3 | **Primer ensayo de red** en el hotspot con Daniel y Juan, con la sesión real; cada uno corre `pytest` entero en su portátil | Santiago 13 | Con la integración en un proceso (Daniel 8 y Juan 9), el hito 2 |
 | Santiago 11 | `dashboard.py`: rutas, SSE, `iter_events`; el esqueleto de la página | Santiago 4 | |
 | Santiago 12 | Panel 1, la línea de tiempo, con datos de `FakeSession`; revisas el `session.py` y el `mitm.py` de Daniel | Santiago 11, Daniel 8 y Daniel 9 | |
-| Santiago 13 | Con Daniel (su paso Daniel 10), la sesión real en los clientes; el guion completo en un computador | `session.py` (Daniel 8) | **Criptografía real de punta a punta** |
+| Santiago 13 | La sesión real en los clientes; el guion completo en un computador, que Daniel repasa contigo en su paso Daniel 10 | `session.py` (Daniel 8) | **Criptografía real de punta a punta** |
 | Santiago 14 | `attacker.py`: `attack()` con el espejo de Juan y la tabla de consola | Santiago 13 y `mirror.py` (Juan 10) | |
 | Santiago 15 | `attacker.py`: `follow`, `attack_log.jsonl` y la comparación con `baselines.py`; panel 2 y panel 5 | Santiago 14 y `baselines.py` (Juan 11) | **`attacker` en `main`** |
 | Santiago 16 | `--evil swap-bundle` con `FakeIdentity`; panel 6; Wireshark en el computador y en la red; arreglas lo que encuentre `test_server.py` | `mitm.py` (Daniel 9) y `test_server.py` (Juan 13) | **Panel, fase 1, en `main`** |
