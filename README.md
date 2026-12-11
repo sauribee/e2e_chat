@@ -143,10 +143,20 @@ La línea de tiempo (panel 1) va siempre a la izquierda. La columna derecha mues
 
 El guion completo está en la sección 8.2 del plan maestro, y las órdenes de Eve en la sección 17 del plan de Santiago.
 
-**Quince minutos antes**: hotspot encendido y los tres conectados; en el computador de Eve, el perfil privado y la dirección (sección «La red»). Se apartan los registros del último ensayo, para empezar con registros vacíos:
+**Quince minutos antes**: hotspot encendido y los tres conectados; en el computador de Eve, el perfil privado y la dirección (sección «La red»). En ese computador se apartan además los registros del último ensayo, los de la demostración y los del intermediario, para empezar con registros vacíos, y se crea la carpeta de la copia robada:
 
 ```powershell
-Rename-Item logs ("logs-" + (Get-Date -Format "HHmm"))
+$hhmm = Get-Date -Format "HHmm"; foreach ($folder in "logs", "logs-mitm") { if (Test-Path $folder) { Rename-Item $folder "$folder-$hhmm" } }
+```
+
+```powershell
+New-Item -ItemType Directory -Force robado
+```
+
+En los computadores de Alice y de Bob se apartan igual los estados del último ensayo, `state` y `state-mitm`. Si quedara un `state-mitm` viejo, Alice ya tendría sesión con Bob, no pediría su paquete y Eve no podría suplantarlo:
+
+```powershell
+$hhmm = Get-Date -Format "HHmm"; foreach ($folder in "state", "state-mitm") { if (Test-Path $folder) { Rename-Item $folder "$folder-$hhmm" } }
 ```
 
 Eve arranca perdiendo el séptimo mensaje, A5:
@@ -205,7 +215,7 @@ Es el respaldo si la red falla en el salón, y también se ensaya. Todo corre en
 .venv\Scripts\python -m e2echat.client bob --server ws://127.0.0.1:8765
 ```
 
-El panel y el atacante se arrancan igual que en el montaje de tres computadores; el robo es copiar `state\bob.json` a `robado\bob.json` en el mismo computador. Wireshark captura entonces en el adaptador de *loopback* de Npcap.
+Antes se apartan los registros y los estados y se crea `robado\`, con las órdenes de «Quince minutos antes», todas en este computador. El panel y el atacante se arrancan igual que en el montaje de tres computadores; el robo es copiar `state\bob.json` a `robado\bob.json` en el mismo computador. Wireshark captura entonces en el adaptador de *loopback* de Npcap.
 
 Si falla también esto, el panel repite los registros del mejor ensayo, guardados en `ensayo/`, y después queda el video grabado en el ensayo Común 5:
 

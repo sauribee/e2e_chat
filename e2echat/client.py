@@ -77,7 +77,9 @@ class ChatClient:
         self.sessions: dict[str, Session] = {}
         self.seen_msg_ids: set[int] = set()
         self.known_identities: dict[str, IdentityPublicKey] = {}
-        if self.state_path.exists():
+        # A new identity is registered on connect even if Eve knows the user (see connect).
+        self._new_identity = not self.state_path.exists()
+        if not self._new_identity:
             self._load()
         else:
             self.identity = IdentityKeyPair.generate()
@@ -150,13 +152,17 @@ class ChatClient:
     async def connect(self) -> None:
         """Open the connection, start the receiving task and send hello.
 
-        Registers the bundle if Eve does not know the user (new user or Eve restarted).
+        Registers the bundle if Eve does not know the user (new user or Eve restarted),
+        and also if the identity was just created: after the state folder is emptied with
+        the same Eve running, she still holds the bundle of the deleted state, and a peer
+        that fetched it would encrypt for keys that no longer exist.
         """
         self._websocket = await open_connection(self.server_url)
         self._receiver = asyncio.create_task(self._receive())
         reply = await self._request({"type": "hello", "user": self.user})
-        if not reply.get("registered"):
+        if self._new_identity or not reply.get("registered"):
             await self._request(self._registration())
+            self._new_identity = False
 
     def _registration(self) -> dict:
         """The register message: public identity and prekeys, bytes in base64 (section 5.8)."""

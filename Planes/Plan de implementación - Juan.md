@@ -476,12 +476,13 @@ El nombre de cada función de prueba y lo que comprueba. Se puede añadir lo que
 
 | Prueba | Comprueba |
 |---|---|
-| `test_registers_on_first_connect` | |
+| `test_registers_on_first_connect` | El primer `connect` registra el paquete del usuario; una reconexión no. |
 | `test_message_to_offline_peer` | Alice envía con Bob desconectado; Bob se conecta y lo recibe con `next_message()`. |
 | `test_restart_both_clients` | Se cierran y se reabren los dos clientes con los mismos archivos de estado, y la conversación sigue. |
 | `test_r1_state_saved_before_send` | Si el envío falla después de guardar, el estado guardado ya tiene $N_s$ avanzado: no se repite una clave. |
 | `test_r3_duplicate_discarded` | Un `deliver` repetido con el mismo `msg_id` se descarta sin error. |
 | `test_reregisters_after_server_restart` | Con una Eve nueva, el cliente se registra de nuevo, vacía `seen_msg_ids` (la Eve nueva numera desde $1$) y la conversación sigue. |
+| `test_reregisters_with_new_state` | Con la carpeta de estado vacía y la misma Eve, que ya conoce al usuario, el cliente se registra de nuevo y el primer mensaje del otro se descifra. |
 | `test_state_file_is_valid_json` | El archivo de estado tiene la forma de la sección 5.15 del maestro y no quedan temporales. |
 | `test_safety_numbers_match` | `safety_number` da lo mismo en los dos clientes. |
 
@@ -543,7 +544,13 @@ Test-NetConnection 192.168.x.y -Port 8765
 
 Tiene que decir `TcpTestSucceeded : True`. En macOS o Linux, `nc -vz 192.168.x.y 8765`.
 
-2. Deja la carpeta `state` vacía y regístrate una vez con la Eve de la demostración: conéctate y sal con `/quit`. **No envíes ningún mensaje de prueba**: Eve pierde el séptimo que recibe, que tiene que ser A5.
+2. Aparta los estados del último ensayo, `state` y `state-mitm`, para que las dos escenas empiecen con estado nuevo. Si quedara un `state-mitm` viejo, en la escena del intermediario Alice ya tendría sesión contigo, no pediría tu paquete y Eve no podría suplantarte.
+
+```powershell
+$hhmm = Get-Date -Format "HHmm"; foreach ($folder in "state", "state-mitm") { if (Test-Path $folder) { Rename-Item $folder "$folder-$hhmm" } }
+```
+
+3. Regístrate una vez con la Eve de la demostración: conéctate y sal con `/quit`. **No envíes ningún mensaje de prueba**: Eve pierde el séptimo que recibe, que tiene que ser A5.
 
 ```powershell
 .venv\Scripts\python -m e2echat.client bob --server ws://192.168.x.y:8765

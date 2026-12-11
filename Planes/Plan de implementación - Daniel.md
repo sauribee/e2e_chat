@@ -510,7 +510,13 @@ Test-NetConnection 192.168.x.y -Port 8765
 
 Tiene que decir `TcpTestSucceeded : True`. En macOS o Linux, `nc -vz 192.168.x.y 8765`.
 
-2. Deja la carpeta `state` vacía (estado nuevo) y regístrate una vez con la Eve de la demostración: conéctate y sal con `/quit`.
+2. Aparta los estados del último ensayo, `state` y `state-mitm`, para que las dos escenas empiecen con estado nuevo. Si quedara un `state-mitm` viejo, en la escena del intermediario ya tendrías sesión con Bob, no pedirías su paquete y Eve no podría suplantarlo.
+
+```powershell
+$hhmm = Get-Date -Format "HHmm"; foreach ($folder in "state", "state-mitm") { if (Test-Path $folder) { Rename-Item $folder "$folder-$hhmm" } }
+```
+
+3. Regístrate una vez con la Eve de la demostración: conéctate y sal con `/quit`.
 
 ```powershell
 .venv\Scripts\python -m e2echat.client alice --server ws://192.168.x.y:8765

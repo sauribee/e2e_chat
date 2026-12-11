@@ -426,7 +426,7 @@ python -m e2echat.client USUARIO --server ws://192.168.x.y:8765 [--state-dir sta
 
 **Métodos**:
 
-- `connect()`: abre la conexión con `websockets.asyncio.client.connect`, arranca la tarea receptora y envía `hello`. Si el `ok` dice `registered` falso (usuario nuevo, o Eve reiniciada), envía `register` con `identity.public().to_dict()`, `store.public_signed_prekey()` y `store.public_one_time_prekeys()`. Además, ese `registered` falso dice que es otra Eve, que numera desde $1$: el cliente **vacía `seen_msg_ids`** y guarda, porque si no la regla R3 descartaría como duplicados los mensajes nuevos; no se pierde nada, porque una Eve nueva tiene las colas vacías. Se hace en la tarea receptora al leer ese `ok`, antes de los `deliver` pendientes que llegan detrás (en `connect()` habría una carrera con ellos).
+- `connect()`: abre la conexión con `websockets.asyncio.client.connect`, arranca la tarea receptora y envía `hello`. Si el `ok` dice `registered` falso (usuario nuevo, o Eve reiniciada), envía `register` con `identity.public().to_dict()`, `store.public_signed_prekey()` y `store.public_one_time_prekeys()`. También lo envía cuando la identidad se acaba de crear, aunque Eve ya conozca al usuario: si la carpeta de estado se vació con la misma Eve corriendo, Eve aún tiene el paquete del estado borrado, y quien lo pidiera cifraría para claves que ya no existen. Además, ese `registered` falso dice que es otra Eve, que numera desde $1$: el cliente **vacía `seen_msg_ids`** y guarda, porque si no la regla R3 descartaría como duplicados los mensajes nuevos; no se pierde nada, porque una Eve nueva tiene las colas vacías. Se hace en la tarea receptora al leer ese `ok`, antes de los `deliver` pendientes que llegan detrás (en `connect()` habría una carrera con ellos).
 - `send_text(to, text)`: si el cliente no está conectado, lanza `ConnectionError` **antes de cifrar** (una clave gastada en un mensaje que no sale el otro la vería como mensaje faltante). Si no hay sesión con `to`, pide `fetch_bundle`, lo lee con `PreKeyBundle.from_dict` y crea la sesión con `Session.start`; si Eve no conoce a `to`, su `error` sube como `ProtocolError`, y una `SignatureError` sube sin crear la sesión ni guardar ni enviar (la consola la muestra como aviso). Si mientras llegaba el paquete el otro escribió primero y ya hay sesión, se usa esa. Después `wire = session.encrypt(text.encode("utf-8"))`; **guarda el estado** (R1); envía `send` y espera el `ok`.
 - `_on_deliver(msg)`:
   1. Si `msg_id` ya está en `seen_msg_ids`, envía el `ack` y lo descarta en silencio (R3).
@@ -658,7 +658,7 @@ Get-NetIPAddress -InterfaceAlias "Wi-Fi" -AddressFamily IPv4
 
 ## 14. Respaldo: video y montaje de un computador
 
-**Montaje de un computador** (sección 8.4 del maestro): Eve en `127.0.0.1` y los dos clientes en dos ventanas de este mismo computador, con la misma carpeta `state` (cada usuario tiene su archivo). El robo es `Copy-Item state\bob.json robado\bob.json`. Se ensaya al menos una vez, en el ensayo Común 5, y también en el portátil de Daniel o de Juan, por si este computador falla.
+**Montaje de un computador** (sección 8.4 del maestro): Eve en `127.0.0.1` y los dos clientes en dos ventanas de este mismo computador, con la misma carpeta `state` (cada usuario tiene su archivo). Antes se apartan los registros y los estados y se crea `robado\`, con las órdenes de la sección 17, todas en este computador. El robo es `Copy-Item state\bob.json robado\bob.json`. Se ensaya al menos una vez, en el ensayo Común 5, y también en el portátil de Daniel o de Juan, por si este computador falla.
 
 **Los registros del mejor ensayo**: después de un ensayo completo bueno, la carpeta `logs` se copia a `ensayo`:
 
@@ -727,10 +727,14 @@ El guion completo está en la sección 8.2 del maestro. Aquí van **tus órdenes
 **Quince minutos antes**:
 
 1. Hotspot encendido y los tres conectados. En la terminal de administrador, el perfil privado (sección 12). Anotas la dirección y se la dices a Daniel y a Juan, que prueban `Test-NetConnection`.
-2. Apartas los registros del último ensayo, para que la demostración empiece con registros vacíos:
+2. Apartas los registros del último ensayo, los de la demostración y los del intermediario, para que las dos escenas empiecen con registros vacíos (Eve los abre para añadir), y creas la carpeta de la copia robada, sin la cual falla el `Copy-Item` del robo:
 
 ```powershell
-Rename-Item logs ("logs-" + (Get-Date -Format "HHmm"))
+$hhmm = Get-Date -Format "HHmm"; foreach ($folder in "logs", "logs-mitm") { if (Test-Path $folder) { Rename-Item $folder "$folder-$hhmm" } }
+```
+
+```powershell
+New-Item -ItemType Directory -Force robado
 ```
 
 3. **Terminal 1, Eve**, perdiendo el séptimo mensaje (A5):
@@ -739,7 +743,7 @@ Rename-Item logs ("logs-" + (Get-Date -Format "HHmm"))
 .venv\Scripts\python -m e2echat.server --host 0.0.0.0 --port 8765 --log logs\server_log.jsonl --drop 7
 ```
 
-4. Alice y Bob, con estados vacíos, se conectan una vez y salen con `/quit`: quedan registrados con esta Eve. **Nadie envía mensajes de prueba.**
+4. Alice y Bob apartan sus estados del último ensayo, `state` y `state-mitm` (las órdenes están en sus planes), se conectan una vez y salen con `/quit`: quedan registrados con esta Eve. **Nadie envía mensajes de prueba.** Si quedara un `state-mitm` viejo, Alice ya tendría sesión con Bob en la escena del intermediario, no pediría su paquete y Eve no podría suplantarlo.
 5. **Terminal 2, el panel**, y el navegador en `http://127.0.0.1:8080` en pantalla completa (F11):
 
 ```powershell

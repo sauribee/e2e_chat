@@ -761,7 +761,7 @@ async def start(relay: RelayServer, host: str, port: int): ...  # websockets ser
 # client.py
 class ChatClient:
     def __init__(self, user: str, server_url: str, state_dir: Path) -> None: ...
-    async def connect(self) -> None: ...                     # hello, and register if Eve does not know the user
+    async def connect(self) -> None: ...                     # hello, and register if Eve does not know the user or the identity is new
     async def send_text(self, to: str, text: str) -> None: ...
     async def next_message(self) -> tuple[str, str]: ...     # (sender, plaintext)
     async def safety_number(self, peer: str) -> str: ...
@@ -1145,7 +1145,7 @@ Regla del grupo: no se fusiona una rama con pruebas fallando, y cada función nu
 **Antes de la presentación, y si se puede en el mismo salón:**
 
 - instalar con `scripts/install.ps1` en los tres computadores y correr `pytest` en los tres; en el de Eve, además, Wireshark con Npcap (sección 4.5);
-- dejar estados nuevos: vaciar `state/` en los computadores de Alice y de Bob;
+- dejar estados nuevos: apartar `state/` y `state-mitm/` en los computadores de Alice y de Bob, y en el de Eve apartar `logs/` y `logs-mitm/` y crear `robado/` (las órdenes están en el README);
 - encender el hotspot, conectar los tres, anotar la IP del computador de Eve, abrir el puerto y probar `Test-NetConnection` desde Alice y desde Bob (sección 4.3);
 - revisar el adaptador HDMI del proyector con el computador de Eve;
 - hacer un ensayo completo y guardar sus registros para el modo de repetición.
@@ -1268,7 +1268,7 @@ Santiago adelantó sus pasos contra el contrato y los probó con sustitutos de l
 
 Falta entero Santiago 18. Para Daniel y Juan, esto significa:
 
-- **Todo el código se importa y `pytest` corre entero**: $625$ pruebas en el computador de Santiago; en los de Daniel y Juan se comprueba en el primer ensayo de red (Común 3).
+- **Todo el código se importa y `pytest` corre entero**: $626$ pruebas en el computador de Santiago; en los de Daniel y Juan se comprueba en el primer ensayo de red (Común 3).
 - **Los clientes usan la sesión real desde Santiago 13**: ya nadie importa `fake_session.py`, y el primer ensayo de red (Común 3) se hace con la criptografía real. `test_client.py` y `test_integration.py` (Juan 14) los prueban sobre una Eve en `127.0.0.1`: las reglas R1 a R3, el reinicio de los clientes y de Eve, y el guion entero por la red con el atacante sobre el registro.
 - **Ese código ya usa los nombres del contrato tal cual** (secciones 5.1, 5.3, 5.6, 5.7 y 5.12): cambiar una firma de esas secciones obliga a cambiar también el código de Santiago.
 - **Lo que el contrato no fijaba, Santiago lo decidió y lo escribió en su plan**, en las secciones 8 (Eve), 9 (clientes), 10 (atacante) y 11 (panel), bajo «Criterios fijados en el paso Santiago N». Las pruebas de Juan (Juan 13 a Juan 15) los comprueban; si una prueba pide otra cosa, se habla antes de cambiar el código o la prueba.
@@ -1287,7 +1287,7 @@ Cada uno escribe la sección de su componente; la introducción, la discusión y
 5. **Sobre del mensaje**: el cifrado autenticado con datos asociados, el nonce derivado y la desviación D2.
 6. **Arquitectura e implementación** (Santiago): los tres computadores, las capas, el protocolo de red, las reglas de persistencia, Eve y el panel.
 7. **Evaluación** (Juan): pruebas, vectores conocidos, la tabla del atacante, la comparación y la captura.
-8. **Discusión**: metadatos, agotamiento de preclaves, lo que el protocolo no protege y las desviaciones D1 a D5.
+8. **Discusión**: metadatos, agotamiento de preclaves, lo que el protocolo no protege, las desviaciones D1 a D5 y dos límites conocidos de esta implementación, el inicio simultáneo y el momento del robo (preguntas 13 y 14 de la sección 10.4).
 9. **Conclusiones** y **referencias**.
 
 ### 10.2 Las dos propiedades, en forma de enunciado
@@ -1325,6 +1325,8 @@ Como la presentación vale $60$ puntos y cada uno debe poder explicar el sistema
 10. **¿El panel hace trampa?** No: solo dibuja los registros de Eve y el estado robado; el guion está rotulado como algo que Eve no conoce (sección 6.10).
 11. **¿Por qué dos claves de identidad?** Desviación D1.
 12. **¿Por qué $5200$ vueltas de SHA-512?** Para encarecer la búsqueda de una identidad falsa con las mismas cifras (sección 6.6).
+13. **¿Qué pasa si Alice y Bob se escriben por primera vez a la vez?** Si los dos envían su primer mensaje antes de recibir el del otro, cada uno hace X3DH por su lado y, al recibir el mensaje inicial del otro, reemplaza su sesión por la que ese mensaje trae (regla del cliente de la sección 5.6). Quedan con sesiones distintas y desde ahí todos los mensajes se descartan en los dos sentidos, sin recuperación. Signal lo evita guardando varias sesiones por contacto y quedándose con la última que descifró bien (el algoritmo Sesame). Aquí es un límite conocido, que el guion no produce porque Bob empieza desconectado.
+14. **¿Cómo sabe Eve qué mensajes son anteriores al robo?** Lo deduce del estado robado: el mayor `msg_id` de `seen_msg_ids`, que solo cuenta los mensajes recibidos (sección 5.15). Un mensaje que la víctima envió después de su último recibido y antes del robo queda del lado de después: Eve da `new_ratchet_key` en lugar de `deleted_key`, y el panel avisaría antes de tiempo que perdió el hilo. Solo cambia el motivo, no si se lee, y el guion no lo produce, porque el robo ocurre justo después de que Bob recibe A6. Arreglarlo pide que el cliente anote también los `msg_id` que envía, un cambio del formato del estado.
 
 ## 11. Qué leer y dónde está en las notas
 

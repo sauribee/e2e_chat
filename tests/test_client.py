@@ -226,6 +226,27 @@ async def test_reregisters_after_server_restart(make_client, make_relay, relay):
     assert read_state(bob)["seen_msg_ids"] == [1]
 
 
+async def test_reregisters_with_new_state(make_client, relay, tmp_path):
+    """A client with an empty state folder registers again although Eve knows the user.
+
+    Otherwise Eve keeps serving the bundle of the deleted state, and the first message
+    of the peer, encrypted for keys that no longer exist, could not be decrypted.
+    """
+    bob = await make_client("bob")
+    await bob.close()
+    alice = await make_client("alice")
+
+    bob = await make_client("bob", state_dir=tmp_path / "state-bob-new")
+    registered = events(relay.log_path, "registered")
+    assert [e["user"] for e in registered] == ["bob", "alice", "bob"]
+    assert registered[-1]["identity"] == bob.identity.public().to_dict()
+
+    await alice.send_text("bob", "uno")
+    assert await receive(bob) == ("alice", "uno")
+    await bob.send_text("alice", "dos")
+    assert await receive(alice) == ("bob", "dos")
+
+
 async def test_state_file_is_valid_json(make_client):
     """The state file has the shape of section 5.15, and no temporary file is left."""
     alice = await make_client("alice")
