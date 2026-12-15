@@ -175,6 +175,7 @@ function addCard(event, label, header) {
   const card = document.createElement("article");
   card.className = "card";
   card.dataset.msgId = event.msg_id;
+  card.dataset.from = String(event.from); // presentation only: the lane of the card
 
   const top = document.createElement("div");
   top.className = "card-line";

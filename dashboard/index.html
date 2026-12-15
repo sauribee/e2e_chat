@@ -16,10 +16,16 @@
       <header class="panel-head">
         <span class="badge" aria-hidden="true">1</span>
         <h2>Línea de tiempo</h2>
-        <p id="presence" hidden></p>
       </header>
       <p class="legend">Un color por clave de trinquete.
         <span class="label">A1</span> es del guion: Eve no lo conoce.</p>
+      <!-- Three lanes: Alice's messages leave from the left, Bob's from the right, and
+           every one of them crosses Eve's line in the middle. -->
+      <div class="lanes" aria-hidden="true">
+        <span class="lane-alice">Alice</span>
+        <span class="lane-eve">Eve, en medio</span>
+        <span class="lane-bob">Bob</span>
+      </div>
       <div id="timeline" class="panel-body">
         <p id="timeline-empty" class="empty">Todavía no pasa ningún mensaje por Eve.</p>
       </div>
@@ -124,8 +130,8 @@
     </section>
   </main>
 
-  <!-- The buttons of the right column live in the foot, so that they take no height
-       from the panels; each key is its panel number. -->
+  <!-- The sidebar (it comes last here, but panel.css shows it first): the views of the
+       right column, each key its panel number; who is connected; the stream's status. -->
   <footer>
     <p class="brand"><strong>Eve</strong><span id="status">Conectando con el panel...</span></p>
     <nav id="views" aria-label="Vistas de la columna derecha">
@@ -133,6 +139,7 @@
       <button type="button" data-view="theft" aria-keyshortcuts="2">2. Robo</button>
       <button type="button" data-view="chains" aria-keyshortcuts="3">3. Cadenas</button>
     </nav>
+    <p id="presence" hidden></p>
   </footer>
 
   <script src="/panel.js"></script>

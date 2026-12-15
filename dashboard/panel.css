@@ -1,8 +1,12 @@
 /* Eve's panel, laid out for a 1280 x 720 projector. Text is never under 18 px.
-   A light theme: a projector in a lit room washes dark backgrounds out. */
+   A light theme: a projector in a lit room washes dark backgrounds out.
+   An application shell: a sidebar with the brand, the views, presence and status; the
+   timeline in three lanes (Alice, Eve, Bob) in the middle; an inspector flush to the right
+   edge. Flat: borders and backgrounds make the hierarchy, no shadows. */
 
 :root {
-  --background: #eef1f5;
+  --background: #f9fafb;
+  --sidebar: #f3f4f7;
   --panel: #ffffff;
   --panel-soft: #f7f8fa;
   --text: #111827;
@@ -20,8 +24,7 @@
   --safe-line: #abefc6;
   --wait: #93370d;
   --wait-soft: #fffaeb;
-  --radius: 12px;
-  --shadow: 0 1px 2px rgb(16 24 40 / 6%), 0 1px 3px rgb(16 24 40 / 10%);
+  --radius: 8px;
   --sans: "Segoe UI Variable Text", "Segoe UI", Inter, "Noto Sans", system-ui, sans-serif;
   --mono: "Cascadia Mono", "Cascadia Code", Consolas, "JetBrains Mono", "Noto Sans Mono",
     "DejaVu Sans Mono", monospace;
@@ -44,7 +47,7 @@ body {
 
 body {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   background: var(--background);
   color: var(--text);
   font-family: var(--sans);
@@ -64,16 +67,17 @@ body {
 
 /* ------------------------------------------------------------------ the grid and views */
 
-/* The timeline takes the left; the right column shows one view at a time: the bundle
-   (panel 4), the theft with the comparison (panels 2 and 5) or the chains (panel 3). */
+/* The timeline takes the left; the inspector on the right shows one view at a time: the
+   bundle (panel 4), the theft with the comparison (panels 2 and 5) or the chains (panel 3).
+   The inspector is 500 px: at 490 px, DH3 of panel 4 breaks into two lines. */
 .grid {
   flex: 1;
   min-height: 0;
   display: grid;
-  gap: 10px;
-  padding: 10px 10px 0;
+  gap: 0;
+  padding: 0;
   /* minmax(0, ...): a long line inside a panel never widens its column. */
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  grid-template-columns: minmax(0, 1fr) 500px;
   /* The comparison takes the height of its table; the theft, the rest. */
   grid-template-rows: minmax(0, 1fr) auto;
   grid-template-areas:
@@ -140,28 +144,44 @@ body {
 
 /* ------------------------------------------------------------------ panels */
 
+/* The timeline lies on the page background; the inspector is white, with a line to its
+   left. A panel's head spans its full width; the rest keeps 18 px from the edges. */
 .panel {
   min-height: 0;
   display: flex;
   flex-direction: column;
+}
+
+.grid > .panel:not(#panel-timeline) {
+  border-left: 1px solid var(--line-strong);
   background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
-  padding: 8px 14px 10px;
+}
+
+#panel-comparison {
+  border-top: 1px solid var(--line-strong);
+}
+
+.panel > :not(.panel-head) {
+  margin-left: 18px;
+  margin-right: 18px;
 }
 
 .panel-head {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 10px;
-  margin-bottom: 4px;
+  height: 52px;
+  margin: 0 0 8px;
+  padding: 0 18px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
 }
 
 .panel-head h2 {
   margin: 0;
-  font-size: 22px;
-  font-weight: 700;
+  font-size: 21px;
+  font-weight: 650;
   letter-spacing: -0.01em;
 }
 
@@ -172,15 +192,18 @@ body {
   flex: none;
   width: 28px;
   height: 28px;
-  border-radius: 50%;
-  background: var(--accent);
-  color: #ffffff;
+  border: 1.5px solid currentColor;
+  border-radius: 7px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-family: var(--mono);
   font-size: 18px;
   font-weight: 700;
 }
 
 .badge.alert {
-  background: var(--alert);
+  background: var(--alert-soft);
+  color: var(--alert);
 }
 
 .panel-body {
@@ -202,8 +225,9 @@ body {
 .empty {
   margin: 0;
   padding: 10px 12px;
-  border: 2px dashed var(--line-strong);
-  border-radius: 10px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--panel);
   color: var(--muted);
 }
 
@@ -229,7 +253,7 @@ body {
   flex: none;
   padding: 0 10px;
   border: 2px solid transparent;
-  border-radius: 999px;
+  border-radius: 6px;
   font-weight: 600;
   line-height: 1.35;
   white-space: nowrap;
@@ -237,54 +261,70 @@ body {
 
 /* ------------------------------------------------------------------ panel 1, the timeline */
 
-/* Who is connected, as chips on the title line: a dot and the words. */
-#presence {
-  display: flex;
-  gap: 8px;
-  margin: 0 0 0 auto;
-}
-
-.presence-user {
-  display: inline-flex;
+/* Who is who: three lane heads, Eve's in the middle. */
+.lanes {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  gap: 6px;
-  padding: 0 10px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--panel-soft);
-  white-space: nowrap;
-}
-
-.presence-user::before {
-  content: "";
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: #98a2b3;
-}
-
-.presence-user[data-online="true"]::before {
-  background: #12b76a;
-  box-shadow: 0 0 0 3px rgb(18 183 106 / 20%);
-}
-
-.presence-user strong {
+  margin-bottom: 6px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line-strong);
   font-weight: 700;
 }
 
-#timeline {
-  padding-right: 4px;
+.lanes span {
+  padding: 0 12px;
+  border-radius: 999px;
 }
 
-/* One card per message: an accent bar in the color of its ratchet key. */
-.card {
-  margin-bottom: 6px;
-  padding: 3px 12px 4px 12px;
-  border: 1px solid var(--line);
-  border-left: 7px solid var(--key, var(--line-strong));
-  border-radius: 10px;
+.lane-alice,
+.lane-bob {
+  border: 1px solid var(--line-strong);
   background: var(--panel);
+}
+
+.lane-alice {
+  justify-self: start;
+}
+
+.lane-bob {
+  justify-self: end;
+}
+
+.lane-eve {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+/* Eve's lane: a line down the middle, seen between the messages. It scrolls with them. */
+#timeline {
+  padding: 2px 0 10px;
+  background: linear-gradient(
+      to right,
+      transparent calc(50% - 1.5px),
+      #a5b0bf calc(50% - 1.5px),
+      #a5b0bf calc(50% + 1.5px),
+      transparent calc(50% + 1.5px)
+    )
+    no-repeat;
+  background-attachment: local;
+}
+
+/* One bubble per message: it leaves its sender's side, tinted with its ratchet key. */
+.card {
+  width: 92%;
+  margin: 0 0 8px;
+  padding: 4px 10px 5px;
+  border: 1.5px solid color-mix(in srgb, var(--key, #98a2b3) 55%, #ffffff);
+  border-radius: 16px 16px 16px 4px;
+  background: color-mix(in srgb, var(--key, #98a2b3) 7%, #ffffff);
   animation: enter 0.25s ease-out;
+}
+
+/* data-from is set by addCard only for this: Bob's messages go on the right. */
+.card[data-from="bob"] {
+  margin-left: auto;
+  border-radius: 16px 16px 4px 16px;
 }
 
 @keyframes enter {
@@ -297,7 +337,7 @@ body {
 .card-line {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   min-height: 29px;
   white-space: nowrap;
   overflow: hidden;
@@ -308,8 +348,9 @@ body {
   color: var(--muted);
 }
 
+/* No minimum width: in a bubble, the state at the right would be cut. */
 .route {
-  min-width: 7.6em;
+  min-width: 0;
   font-weight: 600;
 }
 
@@ -325,7 +366,7 @@ body {
   font-family: var(--mono);
 }
 
-/* The ratchet key, abbreviated, on a tint of its own color. */
+/* The ratchet key, abbreviated, on white: the bubble already has its tint. */
 .key {
   display: inline-flex;
   align-items: center;
@@ -333,7 +374,7 @@ body {
   flex: none;
   padding: 0 7px 0 5px;
   border-radius: 6px;
-  background: color-mix(in srgb, var(--key, #98a2b3) 14%, #ffffff);
+  background: #ffffff;
   font-weight: 600;
 }
 
@@ -403,7 +444,8 @@ body {
 }
 
 .card[data-state="delivered"] .state {
-  background: #f2f4f7;
+  padding: 0 8px;
+  background: #ffffff;
   color: var(--muted);
 }
 
@@ -412,7 +454,10 @@ body {
   color: var(--safe);
 }
 
+/* A lost message: a dashed red edge on a red tint. */
 .card[data-state="dropped"] {
+  border-style: dashed;
+  border-color: var(--alert);
   background: var(--alert-soft);
 }
 
@@ -444,13 +489,14 @@ body {
 /* The third line, with each attempt: a word for the verdict, then the text. Readable
    means Eve won: red. Unreadable means the protocol held: green. */
 .attempt {
-  margin: 3px -8px 0;
-  padding: 0 8px;
+  margin: 3px -4px 0;
+  padding: 0 4px;
   border-radius: 8px;
 }
 
 .card[data-readable="true"] .attempt {
-  background: var(--alert-soft);
+  background: #ffffff;
+  box-shadow: inset 0 0 0 1px var(--alert-line);
 }
 
 .verdict[data-readable="true"] {
@@ -498,7 +544,7 @@ body {
   margin: 0 0 8px;
   padding: 4px 12px;
   border-left: 5px solid var(--accent);
-  border-radius: 8px;
+  border-radius: var(--radius);
   background: var(--accent-soft);
   font-weight: 600;
 }
@@ -511,8 +557,8 @@ body {
   gap: 12px;
   margin: 0 0 8px;
   padding: 4px 14px;
-  border: 2px solid var(--alert);
-  border-radius: 10px;
+  border: 1px solid var(--alert);
+  border-radius: var(--radius);
   background: var(--alert-soft);
   color: var(--alert);
   font-size: 24px;
@@ -589,7 +635,8 @@ body {
   gap: 2px 22px;
   margin: 0 0 6px;
   padding: 4px 12px;
-  border-radius: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
   background: var(--panel-soft);
   font-size: 20px;
 }
@@ -616,8 +663,8 @@ body {
   display: inline-block;
   min-width: 46px;
   padding: 1px 7px;
-  border: 3px solid var(--key, #98a2b3);
-  border-radius: 8px;
+  border: 2px solid var(--key, #98a2b3);
+  border-radius: 6px;
   background: var(--panel);
   color: var(--muted);
   text-align: center;
@@ -760,9 +807,9 @@ msub > :last-child {
 }
 
 .prekeys-bar {
-  height: 10px;
+  height: 8px;
   margin: 4px 0 6px;
-  border-radius: 999px;
+  border-radius: 4px;
   background: #e4e7ec;
   overflow: hidden;
 }
@@ -812,9 +859,9 @@ msub > :last-child {
 .eve-sees {
   margin: 6px 0 0;
   padding: 6px 12px;
-  border: 2px solid var(--text);
-  border-radius: 10px;
-  background: var(--panel-soft);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--accent-soft);
   font-weight: 700;
 }
 
@@ -889,8 +936,8 @@ msub > :last-child {
   display: inline-block;
   max-width: 100%;
   padding: 6px 16px;
-  border: 2px solid var(--alert-line);
-  border-radius: 18px 18px 18px 4px;
+  border: 1px solid var(--alert-line);
+  border-radius: 14px 14px 14px 4px;
   background: var(--alert-soft);
   font-size: 28px;
   font-weight: 700;
@@ -898,36 +945,55 @@ msub > :last-child {
   overflow-wrap: anywhere;
 }
 
-/* ------------------------------------------------------------------ the foot */
+/* ------------------------------------------------------------------ the sidebar */
 
+/* The footer comes last in the page but shows first, as a sidebar: the brand, the views,
+   who is connected and, at the bottom, the status of the stream. */
 footer {
+  order: -1;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  height: 36px;
-  padding: 0 10px;
+  flex: none;
+  flex-direction: column;
+  gap: 18px;
+  width: 160px;
+  height: 100%;
+  padding: 16px 12px 14px;
+  border-right: 1px solid var(--line-strong);
+  background: var(--sidebar);
 }
 
+/* The brand's two children are laid out by the sidebar itself. */
 .brand {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-  margin: 0;
+  display: contents;
 }
 
 .brand strong {
-  color: var(--accent);
-  letter-spacing: 0.04em;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 4px;
+  color: var(--text);
+  font-size: 24px;
+  letter-spacing: -0.01em;
+}
+
+.brand strong::before {
+  content: "";
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: var(--accent);
+  box-shadow: inset -8px -8px 0 rgb(255 255 255 / 22%);
 }
 
 #status {
+  order: 10;
   display: inline-flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 8px;
+  margin-top: auto;
+  padding: 0 4px;
   color: var(--muted);
-  white-space: nowrap;
 }
 
 /* A dot that says whether the stream is alive, next to the words that say it too. */
@@ -936,6 +1002,7 @@ footer {
   flex: none;
   width: 10px;
   height: 10px;
+  margin-top: 8px;
   border-radius: 50%;
   background: #12b76a;
 }
@@ -949,40 +1016,95 @@ footer {
   background: var(--alert);
 }
 
-/* The views as one segmented control. */
+/* The views as a list, one button per line, under their title. */
 #views {
+  order: 1;
   display: flex;
+  flex-direction: column;
   gap: 2px;
-  padding: 2px;
-  border-radius: 10px;
-  background: #dde2ea;
+}
+
+#views::before,
+#presence::before {
+  padding: 0 4px 4px;
+  color: var(--muted);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+#views::before {
+  content: "Vistas";
+}
+
+#presence::before {
+  content: "Conectados";
 }
 
 #views button {
-  padding: 0 12px;
+  padding: 4px 10px;
   border: none;
-  border-radius: 8px;
+  border-radius: 6px;
   background: transparent;
   color: #344054;
   font: inherit;
   line-height: 1.5;
+  text-align: left;
   cursor: pointer;
 }
 
 #views button:hover {
-  background: rgb(255 255 255 / 60%);
+  background: #e6e8ee;
 }
 
-/* The view shown is a filled button with bold text, not a color alone. */
+/* The view shown is white with a bar and bold text, not a color alone. */
 #views button[aria-pressed="true"] {
-  background: var(--accent);
-  color: #ffffff;
+  background: #ffffff;
+  color: var(--accent);
   font-weight: 700;
+  box-shadow:
+    inset 3px 0 0 var(--accent),
+    0 0 0 1px var(--line-strong);
 }
 
 #views button:focus-visible {
   outline: 3px solid #84adff;
   outline-offset: 1px;
+}
+
+/* Who is connected: a dot and the words, one user per line. The negative indent keeps a
+   wrapped line under the words, not under the dot. */
+#presence {
+  order: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+}
+
+.presence-user {
+  display: block;
+  padding: 0 4px 0 22px;
+  text-indent: -18px;
+}
+
+.presence-user::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: #98a2b3;
+  text-indent: 0;
+}
+
+.presence-user[data-online="true"]::before {
+  background: #12b76a;
+  box-shadow: 0 0 0 3px rgb(18 183 106 / 20%);
+}
+
+.presence-user strong {
+  font-weight: 700;
 }
 
 @media (prefers-reduced-motion: reduce) {
