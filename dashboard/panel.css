@@ -1,12 +1,31 @@
-/* Eve's panel, laid out for a 1280 x 720 projector. Text is never under 18 px. */
+/* Eve's panel, laid out for a 1280 x 720 projector. Text is never under 18 px.
+   A light theme: a projector in a lit room washes dark backgrounds out. */
 
 :root {
-  --background: #f4f5f7;
+  --background: #eef1f5;
   --panel: #ffffff;
-  --text: #16191d;
-  --muted: #5b6573;
-  --line: #d5d9df;
-  --alert: #b3261e;
+  --panel-soft: #f7f8fa;
+  --text: #111827;
+  --muted: #4b5563; /* 7.6:1 on white */
+  --faint: #6b7280; /* 4.8:1 on white, only for base64 */
+  --line: #e2e6ec;
+  --line-strong: #c9d0da;
+  --accent: #3730a3; /* Eve */
+  --accent-soft: #eef0ff;
+  --alert: #b42318;
+  --alert-soft: #fef3f2;
+  --alert-line: #fda29b;
+  --safe: #067647;
+  --safe-soft: #ecfdf3;
+  --safe-line: #abefc6;
+  --wait: #93370d;
+  --wait-soft: #fffaeb;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgb(16 24 40 / 6%), 0 1px 3px rgb(16 24 40 / 10%);
+  --sans: "Segoe UI Variable Text", "Segoe UI", Inter, "Noto Sans", system-ui, sans-serif;
+  --mono: "Cascadia Mono", "Cascadia Code", Consolas, "JetBrains Mono", "Noto Sans Mono",
+    "DejaVu Sans Mono", monospace;
+  --math: "Cambria Math", "STIX Two Math", "Latin Modern Math", "DejaVu Math TeX Gyre", math;
 }
 
 * {
@@ -28,10 +47,22 @@ body {
   flex-direction: column;
   background: var(--background);
   color: var(--text);
-  font-family: "Segoe UI", system-ui, sans-serif;
+  font-family: var(--sans);
   font-size: 18px;
   line-height: 1.35;
+  -webkit-font-smoothing: antialiased;
 }
+
+/* Times, counters and sizes keep their width as they change. */
+.time,
+.size,
+.msg-id,
+.count,
+#status {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------------------------------------------ the grid and views */
 
 /* The timeline takes the left; the right column shows one view at a time: the bundle
    (panel 4), the theft with the comparison (panels 2 and 5) or the chains (panel 3). */
@@ -39,8 +70,8 @@ body {
   flex: 1;
   min-height: 0;
   display: grid;
-  gap: 12px;
-  padding: 12px;
+  gap: 10px;
+  padding: 10px 10px 0;
   /* minmax(0, ...): a long line inside a panel never widens its column. */
   grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   /* The comparison takes the height of its table; the theft, the rest. */
@@ -68,29 +99,6 @@ body {
 .grid:not(.view-chains) #panel-chains,
 .grid:not(.view-bundle) #panel-bundle {
   display: none;
-}
-
-#views {
-  display: flex;
-  gap: 8px;
-}
-
-#views button {
-  padding: 0 10px;
-  border: 2px solid var(--line);
-  border-radius: 8px;
-  background: var(--panel);
-  color: var(--text);
-  font: inherit;
-  cursor: pointer;
-}
-
-/* The view shown is a filled button, not a color alone. */
-#views button[aria-pressed="true"] {
-  border-color: var(--text);
-  background: var(--text);
-  color: #ffffff;
-  font-weight: 700;
 }
 
 #panel-timeline {
@@ -130,19 +138,49 @@ body {
   display: none;
 }
 
+/* ------------------------------------------------------------------ panels */
+
 .panel {
   min-height: 0;
   display: flex;
   flex-direction: column;
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 10px 14px;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 8px 14px 10px;
 }
 
-.panel h2 {
-  margin: 0 0 8px;
+.panel-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+
+.panel-head h2 {
+  margin: 0;
   font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+/* The panel number, which is also its key. */
+.badge {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #ffffff;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.badge.alert {
+  background: var(--alert);
 }
 
 .panel-body {
@@ -151,51 +189,130 @@ body {
   overflow: auto;
 }
 
-.muted {
-  color: var(--muted);
-}
-
-/* Panel 1, the timeline: one card per message, one color per ratchet key. */
-
 .legend {
   margin: 0 0 6px;
   color: var(--muted);
 }
 
-#presence {
-  margin: 0 0 8px;
-  font-weight: 600;
+.muted {
+  color: var(--muted);
 }
 
-#timeline-empty {
+/* What a panel says before it has anything to draw. */
+.empty {
   margin: 0;
-}
-
-.card {
-  margin-bottom: 6px;
-  padding: 3px 10px;
-  border: 1px solid var(--line);
-  border-left: 8px solid var(--key, var(--line));
-  border-radius: 6px;
-}
-
-.card-line {
-  display: flex;
-  align-items: baseline;
-  gap: 14px;
-  white-space: nowrap;
-  overflow: hidden;
+  padding: 10px 12px;
+  border: 2px dashed var(--line-strong);
+  border-radius: 10px;
+  color: var(--muted);
 }
 
 /* Labels come from the demo script, not from Eve: a dashed box tells them apart. */
 .label {
-  padding: 0 6px;
-  border: 2px dashed var(--muted);
+  display: inline-block;
+  min-width: 2.4em;
+  padding: 0 5px;
+  border: 2px dashed #8a94a6;
   border-radius: 6px;
+  background: var(--panel-soft);
+  color: #344054;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+}
+
+/* A word with a fill: states, verdicts and readable cells. Never a color alone. */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  padding: 0 10px;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------------ panel 1, the timeline */
+
+/* Who is connected, as chips on the title line: a dot and the words. */
+#presence {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 0 auto;
+}
+
+.presence-user {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel-soft);
+  white-space: nowrap;
+}
+
+.presence-user::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #98a2b3;
+}
+
+.presence-user[data-online="true"]::before {
+  background: #12b76a;
+  box-shadow: 0 0 0 3px rgb(18 183 106 / 20%);
+}
+
+.presence-user strong {
+  font-weight: 700;
+}
+
+#timeline {
+  padding-right: 4px;
+}
+
+/* One card per message: an accent bar in the color of its ratchet key. */
+.card {
+  margin-bottom: 6px;
+  padding: 3px 12px 4px 12px;
+  border: 1px solid var(--line);
+  border-left: 7px solid var(--key, var(--line-strong));
+  border-radius: 10px;
+  background: var(--panel);
+  animation: enter 0.25s ease-out;
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.card-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 29px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.msg-id {
+  min-width: 2.2em;
+  color: var(--muted);
+}
+
+.route {
+  min-width: 7.6em;
   font-weight: 600;
 }
 
-.msg-id,
 .time,
 .size {
   color: var(--muted);
@@ -203,60 +320,111 @@ body {
 
 .key,
 .counter,
-.ciphertext {
-  font-family: Consolas, "Courier New", monospace;
+.ciphertext,
+.pub {
+  font-family: var(--mono);
 }
 
+/* The ratchet key, abbreviated, on a tint of its own color. */
 .key {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  flex: none;
+  padding: 0 7px 0 5px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--key, #98a2b3) 14%, #ffffff);
+  font-weight: 600;
 }
 
 .swatch {
-  width: 16px;
-  height: 16px;
+  flex: none;
+  width: 14px;
+  height: 14px;
   border-radius: 4px;
   background: var(--key);
 }
 
+/* pn and n: the name in the sans, the number in the mono. */
+.counter {
+  flex: none;
+}
+
+.counter-name {
+  margin-right: 4px;
+  color: var(--muted);
+  font-family: var(--math);
+  font-style: italic;
+}
+
+/* The base64 fades out instead of being cut. */
 .ciphertext {
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  text-overflow: ellipsis;
-  color: var(--muted);
+  color: var(--faint);
+  -webkit-mask-image: linear-gradient(to right, #000 80%, transparent);
+  mask-image: linear-gradient(to right, #000 80%, transparent);
 }
 
 .problem {
   color: var(--alert);
+  font-weight: 600;
 }
 
-/* The state is a word, never a color alone. */
+/* The state, at the right of the first line: a word, a sign and a fill. */
 .state {
   margin-left: auto;
-  padding: 0 8px;
-  border: 2px solid transparent;
-  border-radius: 6px;
+}
+
+.state::before {
+  font-weight: 700;
 }
 
 .card[data-state="queued"] .state {
-  border-color: var(--line);
-  border-style: dashed;
+  border: 2px dashed #f79009;
+  background: var(--wait-soft);
+  color: var(--wait);
+}
+
+.card[data-state="queued"] .state::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #f79009;
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.25;
+  }
 }
 
 .card[data-state="delivered"] .state {
+  background: #f2f4f7;
   color: var(--muted);
 }
 
+.card[data-state="delivered"] .state::before {
+  content: "✓";
+  color: var(--safe);
+}
+
 .card[data-state="dropped"] {
-  background: #fdf3f2;
+  background: var(--alert-soft);
 }
 
 .card[data-state="dropped"] .state {
   border-color: var(--alert);
+  background: var(--panel);
   color: var(--alert);
   font-weight: 700;
+}
+
+.card[data-state="dropped"] .state::before {
+  content: "✕";
 }
 
 .card[data-state="dropped"] .ciphertext {
@@ -264,25 +432,46 @@ body {
 }
 
 .card[data-state="intercepted"] .state {
-  border-color: var(--alert);
   background: var(--alert);
   color: #ffffff;
   font-weight: 700;
 }
 
-/* The third line, with each attempt: a word for the verdict, then the text. */
-.verdict {
-  padding: 0 8px;
-  border: 2px solid var(--line);
-  border-radius: 6px;
-  color: var(--muted);
+.card[data-state="intercepted"] .state::before {
+  content: "\26A0\FE0E";
 }
 
-.card[data-readable="true"] .verdict {
-  border-color: var(--text);
-  background: var(--text);
+/* The third line, with each attempt: a word for the verdict, then the text. Readable
+   means Eve won: red. Unreadable means the protocol held: green. */
+.attempt {
+  margin: 3px -8px 0;
+  padding: 0 8px;
+  border-radius: 8px;
+}
+
+.card[data-readable="true"] .attempt {
+  background: var(--alert-soft);
+}
+
+.verdict[data-readable="true"] {
+  background: var(--alert);
   color: #ffffff;
   font-weight: 700;
+}
+
+.verdict[data-readable="true"]::before {
+  content: "●";
+  font-size: 12px;
+}
+
+.verdict[data-readable="false"] {
+  border-color: var(--safe-line);
+  background: var(--safe-soft);
+  color: var(--safe);
+}
+
+.verdict[data-readable="false"]::before {
+  content: "✓";
 }
 
 .read,
@@ -294,29 +483,55 @@ body {
 }
 
 .read {
+  color: #7a271a;
   font-weight: 700;
 }
 
 .script-text {
   color: var(--muted);
+  font-style: italic;
 }
 
-/* Panel 2, the theft. */
+/* ------------------------------------------------------------------ panel 2, the theft */
 
-#theft-empty,
-#theft-loaded {
+.notice {
   margin: 0 0 8px;
+  padding: 4px 12px;
+  border-left: 5px solid var(--accent);
+  border-radius: 8px;
+  background: var(--accent-soft);
+  font-weight: 600;
 }
 
-#lost-thread,
+/* The moment the conversation heals, and Eve in the middle: the loudest boxes. */
+.alarm,
 .forged {
-  margin: 0 0 10px;
-  padding: 6px 12px;
-  border: 3px solid var(--alert);
-  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 8px;
+  padding: 4px 14px;
+  border: 2px solid var(--alert);
+  border-radius: 10px;
+  background: var(--alert-soft);
   color: var(--alert);
-  font-size: 26px;
+  font-size: 24px;
   font-weight: 700;
+  line-height: 1.25;
+}
+
+.alarm::before,
+.forged::before {
+  content: "!";
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--alert);
+  color: #ffffff;
+  font-size: 22px;
 }
 
 #reasons {
@@ -325,22 +540,66 @@ body {
   list-style: none;
 }
 
-#reasons li {
-  margin-bottom: 6px;
+/* One reason per row: the verdict, what happened, and the labels of its messages. */
+.reason {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  column-gap: 10px;
+  padding: 2px 0;
+  border-top: 1px solid var(--line);
 }
 
-/* Panel 3, the chains: one row per ratchet key, the root keys down the left. */
+.reason:first-child {
+  border-top: none;
+}
 
-#chains-before {
-  margin: 0 0 8px;
+/* In the list the word alone, so that the reasons keep to one line where they can. */
+.reason .verdict {
+  justify-content: center;
+  min-width: 5.4em;
+  padding: 0 8px;
+}
+
+.reason .verdict::before {
+  content: none;
+}
+
+.reason-text .label,
+.reason-text .chip {
+  margin-left: 4px;
+  min-width: 0;
+  padding: 0 4px;
+  line-height: 1.2;
+}
+
+.chip {
+  display: inline-block;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  color: var(--muted);
+}
+
+/* ------------------------------------------------------------------ panel 3, the chains */
+
+/* KDF_RK and KDF_CK, the formulas that make every arrow one way. */
+.formulas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 22px;
+  margin: 0 0 6px;
+  padding: 4px 12px;
+  border-radius: 8px;
+  background: var(--panel-soft);
+  font-size: 20px;
 }
 
 .chain-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  margin-bottom: 8px;
+  gap: 5px;
+  margin-bottom: 9px;
 }
 
 .chain-who {
@@ -349,14 +608,16 @@ body {
   gap: 6px;
   width: 78px;
   flex: none;
+  font-weight: 600;
 }
 
 /* Full and empty differ in fill, not in color alone: full is dark with white text. */
 .box {
+  display: inline-block;
   min-width: 46px;
-  padding: 1px 6px;
-  border: 3px solid var(--key, var(--muted));
-  border-radius: 6px;
+  padding: 1px 7px;
+  border: 3px solid var(--key, #98a2b3);
+  border-radius: 8px;
   background: var(--panel);
   color: var(--muted);
   text-align: center;
@@ -374,9 +635,18 @@ body {
   color: var(--text);
 }
 
+.box.mini {
+  min-width: 0;
+  padding: 0 5px;
+  line-height: 1.2;
+}
+
+/* The roots are round, so the root chain reads apart from the message keys. */
 .root {
   position: relative;
-  border-color: var(--muted);
+  border-color: #98a2b3;
+  border-radius: 999px;
+  font-family: var(--math);
 }
 
 /* The root chain runs down: a line and an arrowhead into each root but the first. */
@@ -384,9 +654,9 @@ body {
   content: "";
   position: absolute;
   left: calc(50% - 1px);
-  top: -11px;
-  height: 8px;
-  border-left: 2px solid var(--muted);
+  top: -12px;
+  height: 9px;
+  border-left: 2px solid #98a2b3;
 }
 
 .chain-row + .chain-row .root::after {
@@ -395,28 +665,46 @@ body {
   left: calc(50% - 5px);
   top: -6px;
   border: 5px solid transparent;
-  border-top-color: var(--muted);
+  border-top-color: #98a2b3;
   border-bottom-width: 0;
 }
 
 .arrow {
-  color: var(--muted);
+  color: #98a2b3;
+  font-weight: 700;
 }
 
 /* Where the new Diffie-Hellman cuts the chain: the root arrow below it is not drawn. */
 .chain-cut {
-  margin: 0 0 8px;
-  padding-top: 2px;
-  border-top: 3px dashed var(--alert);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 9px;
   color: var(--alert);
   font-weight: 700;
 }
 
-/* Panel 4, the bundle: what was published, the counter and the four Diffie-Hellman. */
-
-#bundle-empty {
-  margin: 0;
+.chain-cut::before,
+.chain-cut::after {
+  content: "";
+  flex: 1;
+  border-top: 3px dashed var(--alert);
 }
+
+/* ------------------------------------------------------------------ math */
+
+/* MathML: the browser lays out subscripts and fences; the font is the system's. */
+math {
+  font-family: var(--math);
+  font-size: 1.08em;
+}
+
+/* A subscript stays at 18 px or more, the rule of the whole page. */
+msub > :last-child {
+  font-size: 18px;
+}
+
+/* ------------------------------------------------------------------ panel 4, the bundle */
 
 .bundle-block {
   margin: 0 0 10px;
@@ -424,11 +712,13 @@ body {
 
 .bundle-block h3 {
   margin: 0 0 2px;
+  color: var(--muted);
   font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
 }
 
-/* The lines with key names go at 20 px so that their subscripts, at 18 px, still look
-   like subscripts. */
 .bundle-lines {
   margin: 0;
   padding: 0;
@@ -436,44 +726,106 @@ body {
   font-size: 20px;
 }
 
-sub {
-  font-size: 18px;
-  line-height: 0;
+.bundle-lines li {
+  padding: 1px 0;
 }
 
 .pub {
-  font-family: Consolas, "Courier New", monospace;
+  margin-left: 3px;
+  padding: 0 5px;
+  border-radius: 5px;
+  background: #f2f4f7;
+  color: #344054;
+  font-size: 18px;
 }
 
+/* The prekeys left: a big number and a bar that empties. */
 .prekeys-left {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
   margin: 0;
   font-size: 22px;
   font-weight: 700;
 }
 
 .prekeys-left .count {
-  font-size: 40px;
+  color: var(--accent);
+  font-size: 44px;
+  line-height: 1;
 }
 
-.eve-sees {
-  margin: 4px 0 0;
-  padding: 4px 10px;
-  border: 3px solid var(--text);
-  border-radius: 8px;
+.prekeys-left.low .count {
+  color: var(--alert);
+}
+
+.prekeys-bar {
+  height: 10px;
+  margin: 4px 0 6px;
+  border-radius: 999px;
+  background: #e4e7ec;
+  overflow: hidden;
+}
+
+.prekeys-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+
+.prekeys-bar.low > span {
+  background: var(--alert);
+}
+
+/* The four Diffie-Hellman as equations, aligned on the equals sign. */
+.equations {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: 8px;
+}
+
+.equations li {
+  display: contents;
+}
+
+.equations li.whole {
+  display: block;
+  grid-column: 1 / -1;
+}
+
+.equations .eq-sign {
+  font-family: var(--math);
+}
+
+.equations .sk {
+  margin-top: 4px;
+  padding: 2px 0;
   font-weight: 700;
 }
 
-/* Panel 5, the comparison: one column per label, the theft as a thick line. */
-
-#comparison-empty {
-  margin: 0;
+.fn {
+  font-family: var(--math);
 }
+
+.eve-sees {
+  margin: 6px 0 0;
+  padding: 6px 12px;
+  border: 2px solid var(--text);
+  border-radius: 10px;
+  background: var(--panel-soft);
+  font-weight: 700;
+}
+
+/* ------------------------------------------------------------------ panel 5, the comparison */
 
 /* Fourteen columns must fit in the right column at 18 px: little padding, full width. */
 #comparison-table {
   width: 100%;
-  border-collapse: collapse;
-  margin-bottom: 6px;
+  border-collapse: separate;
+  border-spacing: 0 1px;
+  margin-bottom: 4px;
 }
 
 #comparison-table th,
@@ -482,33 +834,38 @@ sub {
   text-align: center;
 }
 
+#comparison-table thead th {
+  color: var(--muted);
+  font-weight: 700;
+}
+
 #comparison-table tbody th {
   padding-right: 6px;
   text-align: left;
+  font-weight: 600;
 }
 
 #comparison-table td[data-readable="true"] {
-  background: #fde7e4;
+  background: #fecdca;
+  color: #7a271a;
   font-weight: 700;
 }
 
 #comparison-table td[data-readable="false"] {
+  background: #f2f4f7;
   color: var(--muted);
 }
 
+/* The theft: a thick line before the first message after it. */
 #comparison-table .theft {
-  border-left: 3px solid var(--text);
+  border-left: 3px solid var(--alert);
 }
 
 #comparison-legend {
   margin: 0;
 }
 
-/* Panel 6, the intermediary: what Eve read, large. */
-
-#mitm-empty {
-  margin: 0;
-}
+/* ------------------------------------------------------------------ panel 6, the intermediary */
 
 #mitm-reads {
   margin: 0;
@@ -517,34 +874,120 @@ sub {
 }
 
 #mitm-reads li {
-  margin-bottom: 10px;
+  margin-bottom: 12px;
+  animation: enter 0.25s ease-out;
 }
 
 .mitm-about {
   display: block;
+  margin: 0 0 2px 4px;
   color: var(--muted);
 }
 
+/* What Eve read, as a chat bubble: large. */
 .mitm-text {
-  display: block;
-  font-size: 30px;
+  display: inline-block;
+  max-width: 100%;
+  padding: 6px 16px;
+  border: 2px solid var(--alert-line);
+  border-radius: 18px 18px 18px 4px;
+  background: var(--alert-soft);
+  font-size: 28px;
   font-weight: 700;
+  line-height: 1.25;
   overflow-wrap: anywhere;
 }
+
+/* ------------------------------------------------------------------ the foot */
 
 footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 14px;
-  padding: 4px 14px;
-  border-top: 1px solid var(--line);
+  height: 36px;
+  padding: 0 10px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+}
+
+.brand strong {
+  color: var(--accent);
+  letter-spacing: 0.04em;
 }
 
 #status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   color: var(--muted);
+  white-space: nowrap;
+}
+
+/* A dot that says whether the stream is alive, next to the words that say it too. */
+#status::before {
+  content: "";
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #12b76a;
 }
 
 #status.offline {
   color: var(--alert);
+  font-weight: 600;
+}
+
+#status.offline::before {
+  background: var(--alert);
+}
+
+/* The views as one segmented control. */
+#views {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 10px;
+  background: #dde2ea;
+}
+
+#views button {
+  padding: 0 12px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #344054;
+  font: inherit;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+#views button:hover {
+  background: rgb(255 255 255 / 60%);
+}
+
+/* The view shown is a filled button with bold text, not a color alone. */
+#views button[aria-pressed="true"] {
+  background: var(--accent);
+  color: #ffffff;
+  font-weight: 700;
+}
+
+#views button:focus-visible {
+  outline: 3px solid #84adff;
+  outline-offset: 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before {
+    animation: none !important;
+  }
 }
