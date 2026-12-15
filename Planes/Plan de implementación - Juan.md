@@ -516,14 +516,14 @@ Los pasos van en orden, pero sin fechas: puedes hacerlos de seguido, a tu ritmo.
 | Juan 6 | `ratchet.py`: `kdf_rk` y `kdf_ck`; `DoubleRatchet` con su estado, `init_alice`, `init_bob`, `encrypt`, `decrypt_explained`, `_skip_message_keys`, `_dh_ratchet`, `_copy` y `_commit`; `to_dict`, `from_dict`, `summary` y las pruebas básicas de `test_ratchet.py` | Juan 4 | **`ratchet` en `main`** |
 | Juan 7 | `test_ratchet.py` completo, con los topes y la edad de las claves saltadas | Juan 6 | |
 | Juan 8 | `test_ratchet_delivery.py` con sus $300$ semillas | Juan 6 | |
-| Común 3 | Primer ensayo de red con Santiago y Daniel, en el hotspot y con la sesión real, que los clientes usan desde Santiago 13: llevas tu portátil (sección 12) y corres `pytest` entero en él | Los clientes con la sesión real (Santiago 13) | Tu portátil habla con Eve y `pytest` pasa entero en él |
+| Común 3 | Primer ensayo de red con Santiago y Daniel, en el hotspot y con la sesión real, que los clientes usan desde Santiago 13: llevas tu portátil (sección 12) y corres `pytest` entero en él. **Hecho el 14 de diciembre de 2026** | Los clientes con la sesión real (Santiago 13) | Tu portátil habla con Eve y `pytest` pasa entero en él |
 | Juan 9 | Con Daniel (su paso Daniel 8), `test_session.py` y la prueba en un proceso | La sesión de Daniel (Daniel 7) | Con Común 3, el hito 2 |
 | Juan 10 | `mirror.py` y `test_mirror.py` | La sesión en `main` (Daniel 8) | **`mirror` en `main`** |
 | Juan 11 | `baselines.py`: las dos sesiones, `load_script`, `run_comparison` y `test_baselines.py` | Daniel 8 | **`baselines` en `main`** |
 | Juan 12 | `test_security.py` y `test_mitm.py` | El intermediario (Daniel 9) | |
 | Juan 13 | `test_server.py`; revisas el servidor de Santiago | El servidor (Santiago 7) | |
 | Juan 14 | `test_client.py` y `test_integration.py`; los escribió Santiago (sección 9.6 del maestro) | Los clientes con la sesión real (Santiago 13) | |
-| Común 4 | Primer ensayo completo en los tres computadores, como Bob | Juan 14 | |
+| Común 4 | Primer ensayo completo en los tres computadores, como Bob. **Hecho el 14 de diciembre de 2026** | Juan 14 | |
 | Juan 15 | `test_attacker.py` y `test_dashboard.py` | El atacante y el panel (Santiago 15 y Santiago 16) | |
 | Común 5 | Segundo ensayo | Común 4 | |
 | Común 6 | **Congelamiento del núcleo**: desde aquí solo se corrigen errores | Común 5 y Juan 15 | `pytest` entero en verde en los tres computadores |

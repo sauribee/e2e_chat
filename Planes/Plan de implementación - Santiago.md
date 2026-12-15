@@ -705,15 +705,15 @@ Los pasos van en orden, pero sin fechas: puedes hacerlos de seguido, a tu ritmo.
 | Santiago 8 | `client.py`: estado, guardado atómico, `connect` con registro, tarea receptora | Santiago 7 y `keys.py` (Daniel 4) | |
 | Santiago 9 | `client.py`: `send_text`, `_on_deliver` con R1 a R3, avisos | Santiago 8 | |
 | Santiago 10 | `client.py`: consola y órdenes, con `/safety`; reinicio de los dos clientes en un computador | Santiago 9 y `fingerprint.py` (Daniel 6) | **`client` con `FakeSession` en `main`** |
-| Común 3 | **Primer ensayo de red** en el hotspot con Daniel y Juan, con la sesión real; cada uno corre `pytest` entero en su portátil | Santiago 13 | Con la integración en un proceso (Daniel 8 y Juan 9), el hito 2 |
+| Común 3 | **Primer ensayo de red** en el hotspot con Daniel y Juan, con la sesión real; cada uno corre `pytest` entero en su portátil. **Hecho el 14 de diciembre de 2026** | Santiago 13 | Con la integración en un proceso (Daniel 8 y Juan 9), el hito 2 |
 | Santiago 11 | `dashboard.py`: rutas, SSE, `iter_events`; el esqueleto de la página | Santiago 4 | |
 | Santiago 12 | Panel 1, la línea de tiempo, con datos de `FakeSession`; revisas el `session.py` y el `mitm.py` de Daniel | Santiago 11, Daniel 8 y Daniel 9 | |
 | Santiago 13 | La sesión real en los clientes; el guion completo en un computador, que Daniel repasa contigo en su paso Daniel 10 | `session.py` (Daniel 8) | **Criptografía real de punta a punta** |
 | Santiago 14 | `attacker.py`: `attack()` con el espejo de Juan y la tabla de consola | Santiago 13 y `mirror.py` (Juan 10) | |
 | Santiago 15 | `attacker.py`: `follow`, `attack_log.jsonl` y la comparación con `baselines.py`; panel 2 y panel 5 | Santiago 14 y `baselines.py` (Juan 11) | **`attacker` en `main`** |
 | Santiago 16 | `--evil swap-bundle` con `FakeIdentity`; panel 6; Wireshark en el computador y en la red; arreglas lo que encuentre `test_server.py` | `mitm.py` (Daniel 9) y `test_server.py` (Juan 13) | **Panel, fase 1, en `main`** |
-| Común 4 | Primer ensayo completo en los tres computadores; guardas los registros en `ensayo/`; arreglas lo que encuentren `test_client.py` y `test_integration.py` | Santiago 16 y Juan 14 | |
-| Común 5 | Segundo ensayo; ensayo del montaje de un computador; video con el modo de repetición | Común 4 | Respaldo listo |
+| Común 4 | Primer ensayo completo en los tres computadores; guardas los registros en `ensayo/`; arreglas lo que encuentren `test_client.py` y `test_integration.py`. **Hecho el 14 de diciembre de 2026, salvo la captura de Wireshark en la red y `ensayo/`, que pasan al segundo ensayo (Común 5)** | Santiago 16 y Juan 14 | |
+| Común 5 | Segundo ensayo, con la captura de Wireshark en la red (sección 13) y sus registros en `ensayo/`; ensayo del montaje de un computador; video con el modo de repetición | Común 4 | Respaldo listo |
 | Común 6 | **Congelamiento del núcleo** | Común 5 y Juan 15 | Demostración completa con el panel |
 | Santiago 17 | Panel, fase 2 (paneles 3 y 4); README completo | Santiago 16 | Panel terminado |
 | Santiago 18 | Sección 6 del informe (arquitectura e implementación); tus diapositivas del problema y de la arquitectura | | |

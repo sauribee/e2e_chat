@@ -480,14 +480,14 @@ Los pasos van en orden, pero sin fechas: puedes hacerlos de seguido, a tu ritmo.
 | Daniel 5 | `x3dh.py`: constantes, `kdf_x3dh`, `associated_data`, `InitialHeader`, `x3dh_initiate` y `x3dh_respond`, hasta que pase `test_x3dh.py` | Daniel 4 y `test_x3dh.py` (Juan 5) | **`x3dh` en `main`** |
 | Daniel 6 | `fingerprint.py`, con el vector de libsignal | `test_fingerprint.py` (Juan 5) | **`fingerprint` en `main`** |
 | Daniel 7 | `session.py`: `WireMessage`, `start`, `encrypt`, `accept`, `decrypt`, `matches_initial`, `to_dict` y `from_dict`; prueba a mano en un proceso: Alice y Bob conversan con X3DH y el doble trinquete reales | Daniel 5, el sobre (Juan 4) y el trinquete (Juan 6) | La conversación en un proceso funciona |
-| Común 3 | Primer ensayo de red con Santiago y Juan, en el hotspot y con la sesión real, que los clientes usan desde Santiago 13: llevas tu portátil (sección 14) y corres `pytest` entero en él | Daniel 6 y los clientes con la sesión real (Santiago 13) | Tu portátil habla con Eve y `pytest` pasa entero en él |
+| Común 3 | Primer ensayo de red con Santiago y Juan, en el hotspot y con la sesión real, que los clientes usan desde Santiago 13: llevas tu portátil (sección 14) y corres `pytest` entero en él. **Hecho el 14 de diciembre de 2026** | Daniel 6 y los clientes con la sesión real (Santiago 13) | Tu portátil habla con Eve y `pytest` pasa entero en él |
 | Daniel 8 | Con Juan (su paso Juan 9), `test_session.py` en verde | Daniel 7 | **`session` en `main`**; con Común 3, el hito 2 |
 | Daniel 9 | `mitm.py` | Daniel 8 | **`mitm` en `main`** |
 | Daniel 10 | Con Santiago, repasas el guion en un solo computador con la sesión real, que los clientes usan desde Santiago 13 | Los clientes con la sesión real (Santiago 13) | Alice y Bob conversan con criptografía real |
 | Daniel 11 | Revisas el `mirror.py` y el `baselines.py` de Juan; arreglas lo que salga de la integración | El espejo y la comparación (Juan 10 y Juan 11) | |
 | Daniel 12 | `test_mitm.py` de Juan en verde; la escena del intermediario en un computador con Santiago | Daniel 9, `test_mitm.py` (Juan 12) y `swap-bundle` (Santiago 16) | |
 | Daniel 13 | Revisas el panel de Santiago; corriges lo que encuentren las pruebas de Eve y de los clientes | El panel, fase 1 (Santiago 16), y las pruebas de Juan (Juan 13 y Juan 14) | |
-| Común 4 | Primer ensayo completo en los tres computadores, como Alice | Daniel 10 y Daniel 12 | |
+| Común 4 | Primer ensayo completo en los tres computadores, como Alice. **Hecho el 14 de diciembre de 2026** | Daniel 10 y Daniel 12 | |
 | Común 5 | Segundo ensayo; ayudas con el video de respaldo | Común 4 | |
 | Común 6 | **Congelamiento del núcleo**: desde aquí solo se corrigen errores | Común 5 | Demostración completa en los tres computadores |
 | Daniel 14 | Sección 3 del informe (X3DH y números de seguridad) y tu parte de la discusión (desviaciones D1 y D4) | | Borrador de tu sección |
