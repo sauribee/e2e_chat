@@ -4,7 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Eve: panel</title>
-  <!-- Nothing from the internet: the hotspot may have no data. -->
+  <!-- Nothing from the internet: the hotspot may have no data. Fonts are the system's and
+       the formulas are MathML, which the browser draws by itself. -->
   <link rel="stylesheet" href="/panel.css">
 </head>
 <body>
@@ -12,41 +13,89 @@
        streamed by dashboard.py; the demo script is labelled as unknown to Eve. -->
   <main class="grid view-bundle">
     <section id="panel-timeline" class="panel">
-      <h2>1. Línea de tiempo</h2>
+      <header class="panel-head">
+        <span class="badge" aria-hidden="true">1</span>
+        <h2>Línea de tiempo</h2>
+      </header>
       <p class="legend">Un color por clave de trinquete.
-        Etiquetas <span class="label">A1</span>: guion, no lo conoce Eve.</p>
-      <p id="presence" hidden></p>
+        <span class="label">A1</span> es del guion: Eve no lo conoce.</p>
+      <!-- Three lanes: Alice's messages leave from the left, Bob's from the right, and
+           every one of them crosses Eve's line in the middle. -->
+      <div class="lanes" aria-hidden="true">
+        <span class="lane-alice">Alice</span>
+        <span class="lane-eve">Eve, en medio</span>
+        <span class="lane-bob">Bob</span>
+      </div>
       <div id="timeline" class="panel-body">
-        <p id="timeline-empty" class="muted">Todavía no pasa ningún mensaje por Eve.</p>
+        <p id="timeline-empty" class="empty">Todavía no pasa ningún mensaje por Eve.</p>
       </div>
     </section>
 
     <section id="panel-theft" class="panel">
-      <h2>2. El robo</h2>
+      <header class="panel-head">
+        <span class="badge" aria-hidden="true">2</span>
+        <h2>El robo</h2>
+      </header>
       <div id="theft" class="panel-body">
-        <p id="theft-empty" class="muted">Eve todavía no tiene el estado de Bob.</p>
-        <p id="theft-loaded" hidden></p>
-        <p id="lost-thread" hidden>Eve perdió el hilo: clave de trinquete nueva</p>
+        <p id="theft-empty" class="empty">Eve todavía no tiene el estado de Bob.</p>
+        <p id="theft-loaded" class="notice" hidden></p>
+        <p id="lost-thread" class="alarm" hidden>Eve perdió el hilo: clave de trinquete nueva</p>
         <ul id="reasons"></ul>
       </div>
     </section>
 
     <!-- Panels 3 and 4 (phase 2, step Santiago 17) take the whole right column. -->
     <section id="panel-chains" class="panel">
-      <h2>3. Las cadenas</h2>
-      <p class="legend">Llena: Eve la conoce o la deriva; vacía: no.
-        Las flechas van en un solo sentido: con una clave no se calcula la anterior.</p>
+      <header class="panel-head">
+        <span class="badge" aria-hidden="true">3</span>
+        <h2>Las cadenas</h2>
+      </header>
+      <!-- KDF_RK and KDF_CK of section 5.5 of the master plan: one way only. -->
+      <div class="formulas">
+        <math display="inline">
+          <mrow>
+            <mo stretchy="false">(</mo><mi>RK</mi><mo>′</mo><mo>,</mo><mi>CK</mi>
+            <mo stretchy="false">)</mo>
+          </mrow>
+          <mo>=</mo><mi>HKDF</mi>
+          <mrow>
+            <mo stretchy="false">(</mo><mi>RK</mi><mo>,</mo><mi>DH</mi><mo stretchy="false">)</mo>
+          </mrow>
+        </math>
+        <math display="inline">
+          <msub><mi>CK</mi><mrow><mi>i</mi><mo>+</mo><mn>1</mn></mrow></msub>
+          <mo>=</mo><mi>HMAC</mi>
+          <mrow>
+            <mo stretchy="false">(</mo><msub><mi>CK</mi><mi>i</mi></msub><mo>,</mo>
+            <mn>0x02</mn><mo stretchy="false">)</mo>
+          </mrow>
+        </math>
+        <math display="inline">
+          <msub><mi>MK</mi><mi>i</mi></msub>
+          <mo>=</mo><mi>HMAC</mi>
+          <mrow>
+            <mo stretchy="false">(</mo><msub><mi>CK</mi><mi>i</mi></msub><mo>,</mo>
+            <mn>0x01</mn><mo stretchy="false">)</mo>
+          </mrow>
+        </math>
+      </div>
+      <p class="legend"><span class="box mini full">A4</span> Eve la conoce o la deriva;
+        <span class="box mini">A4</span> no. Las flechas van en un solo sentido: con una
+        clave no se calcula la anterior.</p>
       <div id="chains" class="panel-body">
-        <p id="chains-before" class="muted">Antes del robo, todo vacío:
+        <p id="chains-before" class="empty">Antes del robo, todo vacío:
           Eve no tiene ninguna clave.</p>
         <div id="chain-rows"></div>
       </div>
     </section>
 
     <section id="panel-bundle" class="panel">
-      <h2 id="bundle-title">4. El paquete</h2>
+      <header class="panel-head">
+        <span class="badge" aria-hidden="true">4</span>
+        <h2 id="bundle-title">El paquete</h2>
+      </header>
       <div id="bundle" class="panel-body">
-        <p id="bundle-empty" class="muted">Todavía nadie publicó su paquete.</p>
+        <p id="bundle-empty" class="empty">Todavía nadie publicó su paquete.</p>
         <div id="bundle-published"></div>
         <div id="bundle-requests"></div>
         <div id="bundle-x3dh"></div>
@@ -54,9 +103,12 @@
     </section>
 
     <section id="panel-comparison" class="panel">
-      <h2>5. La comparación</h2>
+      <header class="panel-head">
+        <span class="badge" aria-hidden="true">5</span>
+        <h2>La comparación</h2>
+      </header>
       <div id="comparison" class="panel-body">
-        <p id="comparison-empty" class="muted">Sin datos de la comparación.</p>
+        <p id="comparison-empty" class="empty">Sin datos de la comparación.</p>
         <!-- Built from the script by panel.js: one column per label. -->
         <table id="comparison-table" hidden></table>
         <p id="comparison-legend" class="legend" hidden>¿Eve lo lee con el estado robado?
@@ -66,24 +118,28 @@
 
     <!-- Shown with the first forged bundle_served, in place of panels 2 and 5. -->
     <section id="panel-mitm" class="panel" hidden>
-      <h2>6. El intermediario</h2>
+      <header class="panel-head">
+        <span class="badge alert" aria-hidden="true">6</span>
+        <h2>El intermediario</h2>
+      </header>
       <div id="mitm" class="panel-body">
         <div id="mitm-forged"></div>
-        <p id="mitm-empty" class="muted">Eve todavía no leyó ningún mensaje.</p>
+        <p id="mitm-empty" class="empty">Eve todavía no leyó ningún mensaje.</p>
         <ul id="mitm-reads"></ul>
       </div>
     </section>
   </main>
 
-  <!-- The buttons of the right column live in the foot, so that they take no height
-       from the panels; each key is its panel number. -->
+  <!-- The sidebar (it comes last here, but panel.css shows it first): the views of the
+       right column, each key its panel number; who is connected; the stream's status. -->
   <footer>
-    <span id="status">Conectando con el panel...</span>
+    <p class="brand"><strong>Eve</strong><span id="status">Conectando con el panel...</span></p>
     <nav id="views" aria-label="Vistas de la columna derecha">
       <button type="button" data-view="bundle" aria-keyshortcuts="4">4. Paquete</button>
       <button type="button" data-view="theft" aria-keyshortcuts="2">2. Robo</button>
       <button type="button" data-view="chains" aria-keyshortcuts="3">3. Cadenas</button>
     </nav>
+    <p id="presence" hidden></p>
   </footer>
 
   <script src="/panel.js"></script>

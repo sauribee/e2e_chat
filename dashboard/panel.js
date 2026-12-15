@@ -126,6 +126,13 @@ function span(className, text) {
   return element;
 }
 
+// A header counter: its name as a math variable, then its value.
+function headerCounter(name, value) {
+  const element = span("counter", String(value));
+  element.prepend(span("counter-name", name));
+  return element;
+}
+
 function setState(entry, state) {
   entry.state = state;
   entry.element.dataset.state = state;
@@ -140,17 +147,23 @@ function showPresence() {
       waiting.set(entry.to, (waiting.get(entry.to) || 0) + 1);
     }
   }
-  const parts = [];
+  const chips = [];
   for (const [user, online] of timeline.users) {
-    let text = `${displayName(user)}: ${online ? "en línea" : "fuera de línea"}`;
+    // A dot and the words: online or not is never told by the color alone.
+    const chip = span("presence-user", "");
+    chip.dataset.online = online;
+    const name = document.createElement("strong");
+    name.textContent = displayName(user);
+    let text = ` ${online ? "en línea" : "fuera de línea"}`;
     if (waiting.get(user)) {
       text += `, ${waiting.get(user)} en cola`;
     }
-    parts.push(text);
+    chip.append(name, text);
+    chips.push(chip);
   }
   const presence = document.getElementById("presence");
-  presence.textContent = parts.join(" · ");
-  presence.hidden = parts.length === 0;
+  presence.replaceChildren(...chips);
+  presence.hidden = chips.length === 0;
 }
 
 // The newest card is at the bottom; the list follows it unless someone scrolled up.
@@ -162,6 +175,7 @@ function addCard(event, label, header) {
   const card = document.createElement("article");
   card.className = "card";
   card.dataset.msgId = event.msg_id;
+  card.dataset.from = String(event.from); // presentation only: the lane of the card
 
   const top = document.createElement("div");
   top.className = "card-line";
@@ -175,7 +189,7 @@ function addCard(event, label, header) {
     span("route", `${displayName(event.from)} → ${displayName(event.to)}`),
     span("time", clockTime(event.time)),
     span("size", plural(event.size, "byte", "bytes")),
-    span("state", ""),
+    span("state pill", ""),
   );
 
   const bottom = document.createElement("div");
@@ -187,7 +201,7 @@ function addCard(event, label, header) {
     card.style.setProperty("--key", keyColor(header.dh));
     const key = span("key", header.dh.slice(0, 8));
     key.prepend(span("swatch", ""));
-    bottom.append(key, span("counter", `pn ${header.pn}`), span("counter", `n ${header.n}`));
+    bottom.append(key, headerCounter("pn", header.pn), headerCounter("n", header.n));
   }
   bottom.append(span("ciphertext", String(event.ciphertext)));
 
@@ -224,6 +238,13 @@ function scriptText(label) {
   return entry && typeof entry.text === "string" ? entry.text : null;
 }
 
+// "Legible" or "Ilegible" as a filled word; the style also says it with a sign.
+function verdict(readable) {
+  const element = span("verdict pill", readable ? "Legible" : "Ilegible");
+  element.dataset.readable = readable;
+  return element;
+}
+
 // The third line of a card, with each attempt of the attacker: what Eve read, or what
 // the script says she could not read. A repeated attempt replaces the line.
 function markAttempt(entry, event) {
@@ -234,7 +255,7 @@ function markAttempt(entry, event) {
 
   const line = document.createElement("div");
   line.className = "card-line attempt";
-  line.append(span("verdict", entry.readable ? "Legible" : "Ilegible"));
+  line.append(verdict(entry.readable));
   const text = entry.label ? scriptText(entry.label) : null;
   if (entry.readable && typeof event.plaintext === "string") {
     line.append(span("read", `«${event.plaintext}»`));
@@ -261,25 +282,32 @@ const REASONS = [
 // One line per reason that occurred, with the labels of its messages in msg_id order.
 // A reason outside the contract is shown as it came, after the known ones.
 function showReasons() {
-  const groups = new Map(REASONS.map(([reason, verdict, text]) => [reason, { verdict, text, names: [] }]));
+  const groups = new Map(
+    REASONS.map(([reason, word, text]) => [
+      reason,
+      { readable: word === "Legible", text, names: [] },
+    ]),
+  );
   for (const [msgId, entry] of timeline.cards) {
     if (entry.reason === undefined) {
       continue;
     }
     if (!groups.has(entry.reason)) {
-      const verdict = entry.readable ? "Legible" : "Ilegible";
-      groups.set(entry.reason, { verdict, text: entry.reason, names: [] });
+      groups.set(entry.reason, { readable: entry.readable, text: entry.reason, names: [] });
     }
-    groups.get(entry.reason).names.push(entry.label || `#${msgId}`);
+    // A script label keeps its dashed box; a message without one goes by its number.
+    const name = entry.label ? span("label", entry.label) : span("chip", `#${msgId}`);
+    groups.get(entry.reason).names.push(name);
   }
   const list = document.getElementById("reasons");
   list.replaceChildren();
-  for (const { verdict, text, names } of groups.values()) {
+  for (const { readable, text, names } of groups.values()) {
     if (names.length) {
       const item = document.createElement("li");
-      const strong = document.createElement("strong");
-      strong.textContent = `${verdict}:`;
-      item.append(strong, ` ${text} (${names.join(", ")})`);
+      item.className = "reason";
+      const about = span("reason-text", text);
+      about.append(...names);
+      item.append(verdict(readable), about);
       list.append(item);
     }
   }
@@ -406,30 +434,85 @@ function shortKey(b64) {
   return toHex(bytes.slice(0, 4));
 }
 
-// A key name with its subscript, such as IK with B: written as HTML, never as markup
-// taken from the logs.
-function sym(base, sub) {
-  const element = document.createElement("span");
-  const subscript = document.createElement("sub");
-  subscript.textContent = sub;
-  element.append(base, subscript);
+const MATHML = "http://www.w3.org/1998/Math/MathML";
+
+// A MathML element with its children: text or other elements. Built node by node, never
+// as markup taken from the logs.
+function mathml(tag, ...children) {
+  const element = document.createElementNS(MATHML, tag);
+  element.append(...children);
   return element;
+}
+
+// A name in math: digits are numbers, anything else an identifier (upright when it has
+// more than one letter, such as IK or KDF, as in the papers).
+function token(text) {
+  return mathml(/^[0-9]+$/.test(text) ? "mn" : "mi", text);
+}
+
+// The MathML of a key name with its subscript, such as IK with B.
+function symbol(base, sub) {
+  return mathml("msub", token(base), token(sub));
+}
+
+// A key name with its subscript, as a formula of its own.
+function sym(base, sub) {
+  return mathml("math", symbol(base, sub));
+}
+
+// Text in the font of the formulas, for the parentheses and commas around them.
+function fn(text) {
+  return span("fn", text);
 }
 
 // A key name followed by its number, if it has one, and by what Eve sees of it.
 function pub(base, sub, shown, id = null) {
-  const element = sym(base, sub);
-  element.append(id === null ? " " : ` #${id} `, span("pub", shown));
+  const element = span("key-name", "");
+  element.append(sym(base, sub), id === null ? "" : ` #${id}`, span("pub", shown));
   return element;
 }
 
-// SK = KDF(DH1 || ... || DHk), with the k Diffie-Hellman of the initial.
+// A key name followed by its number only: Eve's log gives no more of it.
+function numbered(base, sub, id) {
+  const element = span("key-name", "");
+  element.append(sym(base, sub), ` #${id}`);
+  return element;
+}
+
+// SK = KDF(DH1 || ... || DHk), with the k Diffie-Hellman of the initial: one formula.
 function skLine(k) {
-  const parts = ["SK = KDF("];
+  const inside = [];
   for (let i = 1; i <= k; i += 1) {
-    parts.push(...(i > 1 ? [" ‖ "] : []), sym("DH", String(i)));
+    if (i > 1) {
+      inside.push(mathml("mo", "‖"));
+    }
+    inside.push(symbol("DH", String(i)));
   }
-  return listItem(...parts, ")");
+  const fence = (text) => {
+    const element = mathml("mo", text);
+    element.setAttribute("stretchy", "false");
+    return element;
+  };
+  const right = mathml("math", token("KDF"), fence("("), ...inside, fence(")"));
+  return equation(mathml("math", token("SK")), right, "sk");
+}
+
+// One row of the equations: left side, equals sign, right side, aligned in columns.
+function equation(left, right, className = "") {
+  const item = document.createElement("li");
+  item.className = className;
+  const sides = [span("eq-left", ""), span("eq-sign", "="), span("eq-right", "")];
+  sides[0].append(left);
+  sides[2].append(...[].concat(right));
+  item.append(...sides);
+  return item;
+}
+
+// A row that is not an equation, across the three columns.
+function wholeRow(...parts) {
+  const item = listItem(...parts);
+  item.className = "whole";
+  return item;
 }
 
 function listItem(...parts) {
@@ -476,7 +559,7 @@ function x3dhLines(owner, published, initial) {
   const data = initial.initial;
   if (data.fake === true) {
     const identity = data.identity && typeof data.identity === "object" ? data.identity.dh : null;
-    return [listItem("Saludo falso, sin efímera: solo ", pub("IK", a, shortKey(identity)))];
+    return [wholeRow("Saludo falso, sin efímera: solo ", pub("IK", a, shortKey(identity)))];
   }
   const ik = pub("IK", b, published ? shortKey(published.identity.dh) : "?");
   // The signed prekey of the initial is the published one unless Bob rotated it.
@@ -485,7 +568,7 @@ function x3dhLines(owner, published, initial) {
     spkKnown ? pub("SPK", b, shortKey(published.signed.public)) : sym("SPK", b);
   const ek = () => pub("EK", a, shortKey(data.ephemeral_key));
   const dh = (k, left, right) =>
-    listItem(sym("DH", String(k)), " = DH(", left, ", ", right, ")");
+    equation(sym("DH", String(k)), [fn("DH("), left, fn(", "), right, fn(")")]);
   const items = [
     dh(1, pub("IK", a, shortKey(data.identity_dh)), spk()),
     dh(2, ek(), ik),
@@ -493,20 +576,34 @@ function x3dhLines(owner, published, initial) {
   ];
   const opk = data.one_time_prekey_id;
   if (opk === null || opk === undefined) {
-    items.push(listItem(sym("DH", "4"), ": el paquete no traía preclave de un solo uso"));
+    items.push(wholeRow(sym("DH", "4"), ": el paquete no traía preclave de un solo uso"));
     items.push(skLine(3));
   } else {
-    const opkName = sym("OPK", b);
-    opkName.append(` #${opk}`);
-    items.push(dh(4, ek(), opkName), skLine(4));
+    items.push(dh(4, ek(), numbered("OPK", b, opk)), skLine(4));
   }
   return items;
+}
+
+// Below this many one-time prekeys Eve tells the owner to upload more (prekeys_low).
+const PREKEYS_LOW = 5;
+
+// A bar with the prekeys left out of those published: it empties with each bundle, and
+// turns red where the server warns the owner.
+function prekeysBar(left, total) {
+  const bar = document.createElement("div");
+  bar.className = "prekeys-bar";
+  bar.classList.toggle("low", left < PREKEYS_LOW);
+  bar.title = `${left} de ${total}`;
+  const fill = document.createElement("span");
+  fill.style.width = `${Math.max(0, Math.min(1, left / total)) * 100}%`;
+  bar.append(fill);
+  return bar;
 }
 
 function drawBundle() {
   const owner = bundleOwner();
   document.getElementById("bundle-title").textContent =
-    owner === null ? "4. El paquete" : `4. El paquete de ${displayName(owner)}`;
+    owner === null ? "El paquete" : `El paquete de ${displayName(owner)}`;
   const published = owner === null ? undefined : bundle.published.get(owner);
   const requests = owner === null ? [] : bundle.requests.get(owner) || [];
   const initial = owner === null ? undefined : bundle.initials.get(owner);
@@ -537,6 +634,7 @@ function drawBundle() {
   if (Number.isInteger(left)) {
     const counter = document.createElement("p");
     counter.className = "prekeys-left";
+    counter.classList.toggle("low", left < PREKEYS_LOW);
     counter.append(
       left === 1 ? "Queda " : "Quedan ",
       span("count", String(left)),
@@ -552,7 +650,11 @@ function drawBundle() {
     });
     const requestsBlock = document.createElement("div");
     requestsBlock.className = "bundle-block";
-    requestsBlock.append(counter, lines(...items));
+    requestsBlock.append(counter);
+    if (published && Number.isInteger(published.count) && published.count > 0) {
+      requestsBlock.append(prekeysBar(left, published.count));
+    }
+    requestsBlock.append(lines(...items));
     requestsPart.append(requestsBlock);
   }
 
@@ -564,7 +666,9 @@ function drawBundle() {
     sees.className = "eve-sees";
     sees.textContent = "Eve ve todas las públicas y ninguna privada: no calcula ningún DH ni SK.";
     const title = `X3DH de ${displayName(initial.from)}, en ${where}`;
-    x3dhPart.append(block(title, lines(...x3dhLines(owner, published, initial))), sees);
+    const equations = lines(...x3dhLines(owner, published, initial));
+    equations.classList.add("equations");
+    x3dhPart.append(block(title, equations), sees);
   }
 }
 
