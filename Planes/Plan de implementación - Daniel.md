@@ -40,7 +40,7 @@ Escrito el 5 de diciembre de 2026, con pasos numerados en lugar de un calendario
 
 **Lo que no haces.** Nada de la red, de los clientes de consola, del atacante ni del panel web: eso es de Santiago. Tampoco el doble trinquete, que es de Juan. **Las pruebas oficiales las escribe Juan**, casi siempre antes que tu código: tu módulo está terminado cuando pasan. Mientras llegan, compruebas a mano con los casos que da cada sección de este plan. Si crees que una prueba pide algo distinto del contrato, lo hablas con Juan antes de cambiar el código o la prueba.
 
-**Revisión cruzada.** Santiago revisa tus *pull requests* (llavero, X3DH, sesión, números e intermediario). Tú revisas los de Juan sobre el trinquete, el espejo y la comparación, y los de Santiago sobre el panel. Revisar es leer el código hasta poder explicarlo en la presentación, no solo aprobarlo.
+**Revisión cruzada.** Santiago revisa tus *pull requests* (llavero, X3DH, sesión, números e intermediario). Tú revisas los de Juan sobre el trinquete, el espejo y la comparación; el panel de Santiago lo revisa él mismo desde el 15 de diciembre de 2026 (Santiago 17). Revisar es leer el código hasta poder explicarlo en la presentación, no solo aprobarlo.
 
 **Por qué tu parte va primero.** Las primitivas y `encoding.py` frenan a los otros dos: Juan las necesita para el sobre y el trinquete, y Santiago, `encoding.py`, para su sesión falsa. Por eso tus dos primeras entregas son de las primeras que otros esperan (sección 3).
 
@@ -473,8 +473,8 @@ Los pasos van en orden, pero sin fechas: puedes hacerlos de seguido, a tu ritmo.
 |---|---|---|---|
 | Daniel 1 | Preparas tu computador (sección 2) | El repositorio (Santiago 1) | `pytest` corre en tu computador |
 | Daniel 2 | Lees X3DH entera (secciones 1 a 4) y las secciones 3.3 y 7.1 del doble trinquete (sección 2, punto 6) | | Puedes explicar los cuatro Diffie-Hellman en la pizarra |
-| Común 1 | Sesión de contrato. Como el código llegó antes, la hace Santiago solo, con tu visto bueno y el de Juan: repasa la sección 5 del maestro contra el código de `main`, confirma las cuatro diferencias de tus módulos (sección 9.6 del maestro) y pasa a `prekey_id`, como en el contrato, el argumento de tres métodos de `PreKeyStore` (sección 5.3) | Lo que prepara Santiago (Santiago 3) | Contrato confirmado (versión 1) |
-| Común 2 | Reunión con el profesor | Común 1 | |
+| Común 1 | Sesión de contrato. Como el código llegó antes, la hace Santiago solo, con tu visto bueno y el de Juan: repasa la sección 5 del maestro contra el código de `main`, confirma las cuatro diferencias de tus módulos (sección 9.6 del maestro) y pasa a `prekey_id`, como en el contrato, el argumento de tres métodos de `PreKeyStore` (sección 5.3). **Hecho el 10 de diciembre de 2026** | Lo que prepara Santiago (Santiago 3) | Contrato confirmado (versión 1) |
+| Común 2 | Reunión con el profesor. **Se dio por terminado el 15 de diciembre de 2026** | Común 1 | |
 | Daniel 3 | `primitives.py` y `encoding.py`, hasta que pasen `test_primitives.py` y `test_encoding.py` | Las pruebas de Juan (Juan 3) | **Primitivas y `encoding` en `main`** |
 | Daniel 4 | `keys.py`: `IdentityPublicKey`, `IdentityKeyPair`, `PreKeyBundle`, `PreKeyStore` y todos los `to_dict` y `from_dict` | Daniel 3 y `test_keys.py` (Juan 5) | **`keys` en `main`**, con `test_keys.py` en verde |
 | Daniel 5 | `x3dh.py`: constantes, `kdf_x3dh`, `associated_data`, `InitialHeader`, `x3dh_initiate` y `x3dh_respond`, hasta que pase `test_x3dh.py` | Daniel 4 y `test_x3dh.py` (Juan 5) | **`x3dh` en `main`** |
@@ -483,18 +483,18 @@ Los pasos van en orden, pero sin fechas: puedes hacerlos de seguido, a tu ritmo.
 | Común 3 | Primer ensayo de red con Santiago y Juan, en el hotspot y con la sesión real, que los clientes usan desde Santiago 13: llevas tu portátil (sección 14) y corres `pytest` entero en él. **Hecho el 14 de diciembre de 2026** | Daniel 6 y los clientes con la sesión real (Santiago 13) | Tu portátil habla con Eve y `pytest` pasa entero en él |
 | Daniel 8 | Con Juan (su paso Juan 9), `test_session.py` en verde | Daniel 7 | **`session` en `main`**; con Común 3, el hito 2 |
 | Daniel 9 | `mitm.py` | Daniel 8 | **`mitm` en `main`** |
-| Daniel 10 | Con Santiago, repasas el guion en un solo computador con la sesión real, que los clientes usan desde Santiago 13 | Los clientes con la sesión real (Santiago 13) | Alice y Bob conversan con criptografía real |
-| Daniel 11 | Revisas el `mirror.py` y el `baselines.py` de Juan; arreglas lo que salga de la integración | El espejo y la comparación (Juan 10 y Juan 11) | |
-| Daniel 12 | `test_mitm.py` de Juan en verde; la escena del intermediario en un computador con Santiago | Daniel 9, `test_mitm.py` (Juan 12) y `swap-bundle` (Santiago 16) | |
-| Daniel 13 | Revisas el panel de Santiago; corriges lo que encuentren las pruebas de Eve y de los clientes | El panel, fase 1 (Santiago 16), y las pruebas de Juan (Juan 13 y Juan 14) | |
+| Daniel 10 | Con Santiago, repasas el guion en un solo computador con la sesión real, que los clientes usan desde Santiago 13. **Hecho el 15 de diciembre de 2026** | Los clientes con la sesión real (Santiago 13) | Alice y Bob conversan con criptografía real |
+| Daniel 11 | Revisas el `mirror.py` y el `baselines.py` de Juan; arreglas lo que salga de la integración. **Se dio por terminado el 15 de diciembre de 2026** | El espejo y la comparación (Juan 10 y Juan 11) | |
+| Daniel 12 | `test_mitm.py` de Juan en verde; la escena del intermediario en un computador con Santiago. **Hecho el 15 de diciembre de 2026** | Daniel 9, `test_mitm.py` (Juan 12) y `swap-bundle` (Santiago 16) | |
+| Daniel 13 | Revisas el panel de Santiago; corriges lo que encuentren las pruebas de Eve y de los clientes. **Se dio por terminado el 15 de diciembre de 2026: el panel lo revisa Santiago (Santiago 17)** | El panel, fase 1 (Santiago 16), y las pruebas de Juan (Juan 13 y Juan 14) | |
 | Común 4 | Primer ensayo completo en los tres computadores, como Alice. **Hecho el 14 de diciembre de 2026** | Daniel 10 y Daniel 12 | |
-| Común 5 | Segundo ensayo; ayudas con el video de respaldo | Común 4 | |
-| Común 6 | **Congelamiento del núcleo**: desde aquí solo se corrigen errores | Común 5 | Demostración completa en los tres computadores |
-| Daniel 14 | Sección 3 del informe (X3DH y números de seguridad) y tu parte de la discusión (desviaciones D1 y D4) | | Borrador de tu sección |
-| Daniel 15 | Armas el documento final con las secciones de los tres; tus diapositivas del problema 1 | Daniel 14 y las secciones de Juan (Juan 16) y de Santiago (Santiago 18) | Informe completo |
-| Común 7 | Ensayo en el salón, si se puede | Común 6 | |
-| Común 8 | Dos ensayos cronometrados; en el segundo presentas los problemas 2 y 3 | Daniel 15 | |
-| Común 9 | Entrega | Común 8 | |
+| Común 5 | Segundo ensayo; ayudas con el video de respaldo. **Hecho el 15 de diciembre de 2026; el video no hizo falta** | Común 4 | |
+| Común 6 | **Congelamiento del núcleo**: desde aquí solo se corrigen errores. **Se dio por terminado el 15 de diciembre de 2026** | Común 5 | Demostración completa en los tres computadores |
+| Daniel 14 | Sección 3 del informe (X3DH y números de seguridad) y tu parte de la discusión (desviaciones D1 y D4). **Se dio por terminado el 15 de diciembre de 2026: el informe completo lo escribe Santiago (Santiago 18)** | | Borrador de tu sección |
+| Daniel 15 | Armas el documento final con las secciones de los tres; tus diapositivas del problema 1. **Se dio por terminado el 15 de diciembre de 2026: el documento final y las diapositivas los hace Santiago (Santiago 18)** | Daniel 14 y las secciones de Juan (Juan 16) y de Santiago (Santiago 18) | Informe completo |
+| Común 7 | Ensayo en el salón, si se puede. **Se dio por terminado el 15 de diciembre de 2026** | Común 6 | |
+| Común 8 | Dos ensayos cronometrados; en el segundo presentas los problemas 2 y 3. **Se dio por terminado el 15 de diciembre de 2026** | Daniel 15 | |
+| Común 9 | Entrega. **Se dio por terminado el 15 de diciembre de 2026** | Común 8 | |
 
 ## 14. Tu papel en la demostración: Alice
 
@@ -537,6 +537,8 @@ $hhmm = Get-Date -Format "HHmm"; foreach ($folder in "state", "state-mitm") { if
 
 ## 15. Informe y presentación
 
+**Desde el 15 de diciembre de 2026, el informe completo y las diapositivas los hace Santiago (Santiago 18)**: lo que sigue queda como lo que debe cubrir la sección de tu componente y lo que presentas.
+
 **Tu sección del informe** (sección 10.1 del maestro), la 3, *X3DH y números de seguridad*:
 
 - las claves de cada parte y para qué sirve cada una, con la desviación D1;
@@ -574,6 +576,5 @@ Con la respuesta en una línea; el desarrollo está en la sección 10.4 del maes
 - [ ] La preclave de un solo uso se consume solo tras descifrar el primer mensaje.
 - [ ] El vector de libsignal reproduce el número de seguridad.
 - [ ] `ruff check .` sin avisos en tus archivos.
-- [ ] Revisaste los *pull requests* del trinquete, el espejo, la comparación y el panel.
+- [ ] Revisaste los *pull requests* del trinquete, el espejo y la comparación.
 - [ ] Probaste la conexión a Eve desde tu portátil en el hotspot.
-- [ ] Sección 3 del informe escrita y documento final armado.

@@ -1076,7 +1076,7 @@ panel.js:     draws the events; no cryptography in the browser
 - **Sin criptografía en el navegador.** Todo lo calcula Python; la página solo dibuja eventos.
 - **Solo en `127.0.0.1`.** Si el panel escuchara en la red del hotspot, cualquiera conectado podría abrirlo.
 - **Biblioteca estándar y JavaScript simple**: `http.server` sirve los archivos y un flujo de *Server-Sent Events*, que el navegador lee con `EventSource`. No hay nada que instalar ni que compilar.
-- **Modo de repetición**: `python -m e2echat.dashboard --replay ensayo/ --speed 2` reproduce los registros de un ensayo guardado. Sirve de respaldo si la red falla en el salón y para grabar el video.
+- **Modo de repetición**: `python -m e2echat.dashboard --replay ensayo/ --speed 2` reproduce los registros de un ensayo guardado. Sirve de respaldo si la red falla en el salón.
 - **Si el panel falla**, el atacante de consola sigue funcionando y la demostración no se cae.
 
 **Coste**: unas $80$ líneas de Python y de $300$ a $400$ de HTML, CSS y JavaScript; la fase 1 es la mayor parte del trabajo y la fase 2 añade los dos paneles restantes. Todo es de Santiago.
@@ -1180,12 +1180,12 @@ El público ve la pantalla de Eve; Daniel (Alice) y Juan (Bob) leen en voz alta 
 
 - En el computador de Eve, se captura en el adaptador **Wi-Fi**, con el filtro de captura `tcp port 8765`, y se mira con el de visualización `websocket`. Wireshark disecciona el WebSocket y muestra el texto JSON de cada trama.
 - Qué señalar: las direcciones IP de Alice y de Bob, el `ciphertext` en base64, el encabezado de $40$ bytes (clave de trinquete, $pn$ y $n$) y los tamaños. Es lo mismo que el panel 1, visto desde la red.
-- Se guardan el `.pcapng` y dos capturas de pantalla en `docs/capturas/`.
+- La captura del segundo ensayo completo (Común 5) quedó en `ensayo/captura.pcapng`, fuera de Git.
 
 ### 8.4 Plan de respaldo
 
-- **Si la red falla en el salón**: se pasa al montaje de un solo computador, el de Eve, con Eve en `127.0.0.1` y los clientes de Alice y Bob en dos ventanas. Es el mismo código con otra dirección; Wireshark captura entonces en el adaptador de *loopback* de Npcap. Este montaje también se ensaya.
-- **Si falla también eso**: el panel en modo de repetición con los registros del mejor ensayo, y el video grabado en el ensayo Común 5.
+- **Si la red falla en el salón**: se pasa al montaje de un solo computador, el de Eve, con Eve en `127.0.0.1` y los clientes de Alice y Bob en dos ventanas. Es el mismo código con otra dirección; Wireshark captura entonces en el adaptador de *loopback* de Npcap. No se ensayó: la red funcionó en los dos ensayos completos.
+- **Si falla también eso**: el panel en modo de repetición con los registros del segundo ensayo completo, guardados en `ensayo/`. El video de respaldo no se grabó: no hizo falta.
 
 ## 9. Orden de trabajo
 
@@ -1197,15 +1197,15 @@ Cada paso se nombra con su serie y su número: «Común 1» es el primero de los
 
 | Paso | Qué se hace | Necesita antes |
 |---|---|---|
-| Común 1 | **Sesión de contrato**. Se pensó para producir entre los tres la versión 1 del contrato antes que el código: `errors.py`, los módulos con sus firmas, sus docstrings y los cuerpos en `raise NotImplementedError`, las tablas de las secciones 5.8 y 5.9, el formato del estado (5.15), `demo/guion.json` (5.16) y los puntos de entrada (5.17). Como el código llegó antes, la hizo Santiago solo, con el visto bueno de Daniel y de Juan: repasó la sección 5 contra el código de `main` y confirmó los puntos que el código añadió (sección 9.6). Que `pytest` corre entero en los tres computadores se comprobó en el primer ensayo de red (Común 3). | Lo que Santiago prepara para la sesión (Santiago 3) |
-| Común 2 | Reunión con el profesor, con las preguntas de la sección 9.5. | Común 1, para llevar el contrato |
+| Común 1 | **Sesión de contrato**. Se pensó para producir entre los tres la versión 1 del contrato antes que el código: `errors.py`, los módulos con sus firmas, sus docstrings y los cuerpos en `raise NotImplementedError`, las tablas de las secciones 5.8 y 5.9, el formato del estado (5.15), `demo/guion.json` (5.16) y los puntos de entrada (5.17). Como el código llegó antes, la hizo Santiago solo, con el visto bueno de Daniel y de Juan: repasó la sección 5 contra el código de `main` y confirmó los puntos que el código añadió (sección 9.6). Que `pytest` corre entero en los tres computadores se comprobó en el primer ensayo de red (Común 3). **Hecho el 10 de diciembre de 2026.** | Lo que Santiago prepara para la sesión (Santiago 3) |
+| Común 2 | Reunión con el profesor, con las preguntas de la sección 9.5. **Se dio por terminado el 15 de diciembre de 2026.** | Común 1, para llevar el contrato |
 | Común 3 | **Primer ensayo de red**: los tres en el hotspot; Alice y Bob conversan a través de Eve con la sesión real, que los clientes usan desde Santiago 13, y prueban `/safety`. Cada uno corre además `pytest` entero en su computador. **Hecho el 14 de diciembre de 2026.** | Los clientes con la sesión real (Santiago 13) y los números de seguridad (Daniel 6) |
 | Común 4 | **Primer ensayo completo** en los tres computadores, con el guion de la sección 8.2 y el panel; Santiago guarda los registros en `ensayo/`. **Hecho el 14 de diciembre de 2026, salvo la captura de Wireshark en la red; sus registros no se guardaron, y `ensayo/` queda para el segundo ensayo (Común 5).** | La sesión real en los clientes (Daniel 10 y Santiago 13), el atacante (Santiago 15), la escena del intermediario y el panel, fase 1 (Daniel 12 y Santiago 16), y las pruebas de los clientes y de la integración (Juan 14) |
-| Común 5 | Segundo ensayo completo, con la captura de Wireshark en la red (sección 8.3) y los registros guardados en `ensayo/`, que el primero no dejó; ensayo del montaje de un computador (sección 8.4); video de respaldo con el panel en modo de repetición. | Común 4 |
-| Común 6 | **Congelamiento del núcleo**: desde aquí solo se corrigen errores. | Común 5 y todas las pruebas de Juan (Juan 15) en verde en los tres computadores |
-| Común 7 | Ensayo en el salón, si se puede: hotspot, proyector y adaptador HDMI. | Común 6 |
-| Común 8 | Dos ensayos cronometrados, el segundo con las partes rotadas (sección 10.3). | El informe y las diapositivas (Daniel 15, Juan 17 y Santiago 18) y el panel terminado (Santiago 17) |
-| Común 9 | Entrega y presentación; después, Santiago retira la regla `e2echat` del cortafuegos. | Común 8 |
+| Común 5 | Segundo ensayo completo, con la captura de Wireshark en la red (sección 8.3) y los registros guardados en `ensayo/`, que el primero no dejó; ensayo del montaje de un computador (sección 8.4); video de respaldo con el panel en modo de repetición. **Hecho el 15 de diciembre de 2026; el montaje de un computador y el video no hicieron falta.** | Común 4 |
+| Común 6 | **Congelamiento del núcleo**: desde aquí solo se corrigen errores. **Se dio por terminado el 15 de diciembre de 2026.** | Común 5 y todas las pruebas de Juan (Juan 15) en verde en los tres computadores |
+| Común 7 | Ensayo en el salón, si se puede: hotspot, proyector y adaptador HDMI. **Se dio por terminado el 15 de diciembre de 2026.** | Común 6 |
+| Común 8 | Dos ensayos cronometrados, el segundo con las partes rotadas (sección 10.3). **Se dio por terminado el 15 de diciembre de 2026.** | El informe y las diapositivas (Santiago 18) y el panel terminado (Santiago 17) |
+| Común 9 | Entrega y presentación; después, Santiago retira la regla `e2echat` del cortafuegos. **Se dio por terminado el 15 de diciembre de 2026.** | Común 8 |
 
 ### 9.2 Hitos
 
@@ -1216,7 +1216,7 @@ Cuatro hitos marcan el avance del grupo, en este orden y sin fecha.
 | 1. Contrato congelado | Las interfaces, los formatos de bytes, el protocolo de red y los eventos del panel están acordados y en el repositorio; los vectores RFC pasan. | Común 1, Juan 3 y Daniel 3 |
 | 2. Criptografía en un proceso | Alice y Bob conversan con X3DH, el doble trinquete y los números de seguridad reales, con mensajes desordenados y perdidos, sin red; y, por la red, a través de Eve en los tres computadores, ya con la sesión real; `pytest` pasa entero en los tres computadores. | Daniel 8, Juan 9 y Común 3 |
 | 3. Sistema completo | La demostración completa corre en los tres computadores con el panel, fase 1; el atacante produce su tabla y hay captura en Wireshark. Se congela el núcleo. | Común 4, Común 5 y Común 6 |
-| 4. Entrega | Informe, diapositivas, segunda fase del panel y dos ensayos completos cronometrados, el segundo con los bloques rotados. | Santiago 17, Daniel 15, Juan 17, Santiago 18, Común 8 y Común 9 |
+| 4. Entrega | Informe, diapositivas, segunda fase del panel y dos ensayos completos cronometrados, el segundo con los bloques rotados. | Santiago 17, Santiago 18, Común 8 y Común 9 |
 
 El panel puede seguir cambiando después del congelamiento porque no toca el núcleo: es una vista sobre registros que ya existen.
 
@@ -1246,7 +1246,7 @@ Las entregas que otro espera. Quien entrega avisa en el grupo cuando su trabajo 
 ### 9.4 Reglas de trabajo
 
 - Una reunión corta al alcanzar cada hito, para revisarlo y repartir los ajustes.
-- Ramas con el nombre de quien las trabaja (`daniel/keys`, `juan/ratchet`, `santiago/server`), *pull request* hacia `main` y revisión de otro antes de fusionar. Revisan así: Daniel, el trinquete, el espejo, la comparación y el panel; Juan, a Eve, los clientes y el atacante; Santiago, el llavero, X3DH, la sesión, los números y el intermediario. Las pruebas de Juan las revisa el dueño del módulo que prueban. Así cada uno conoce por dentro una parte ajena antes de escribir el informe.
+- Ramas con el nombre de quien las trabaja (`daniel/keys`, `juan/ratchet`, `santiago/server`), *pull request* hacia `main` y revisión de otro antes de fusionar. Revisan así: Daniel, el trinquete, el espejo, la comparación y el panel (este, desde el 15 de diciembre de 2026, lo revisa Santiago); Juan, a Eve, los clientes y el atacante; Santiago, el llavero, X3DH, la sesión, los números y el intermediario. Las pruebas de Juan las revisa el dueño del módulo que prueban. Así cada uno conoce por dentro una parte ajena antes de escribir el informe.
 - Lo que cambia el contrato se discute antes de escribirse y se anota en este plan.
 - Commits en español, con la forma `tipo: descripción` (`feat`, `fix`, `refactor`, `docs`, `test`).
 
@@ -1261,7 +1261,7 @@ La pregunta de qué pide el enunciado para cada variante ya no hace falta: el en
 
 ### 9.6 Lo que ya está en `main`
 
-Santiago adelantó sus pasos contra el contrato y los probó con sustitutos de los módulos de Daniel y de Juan mientras no estaban en el repositorio. Al 14 de diciembre de 2026, con todos los módulos de Daniel (Daniel 3 a Daniel 9), todas las pruebas de Juan (las de Juan 14 las escribió Santiago), la sesión real en los clientes (Santiago 13) y el contrato en su versión 2 en `main`, y con los dos primeros ensayos en los tres computadores hechos (Común 3 y Común 4), está esto:
+Santiago adelantó sus pasos contra el contrato y los probó con sustitutos de los módulos de Daniel y de Juan mientras no estaban en el repositorio. Al 15 de diciembre de 2026, con todos los módulos de Daniel (Daniel 3 a Daniel 9), todas las pruebas de Juan (las de Juan 14 las escribió Santiago), la sesión real en los clientes (Santiago 13) y el contrato en su versión 2 en `main`, y con todos los pasos comunes terminados (Común 1 a Común 9), está esto:
 
 | Paso | Qué hay en `main` | Lo que falta para cerrarlo |
 |---|---|---|
@@ -1270,13 +1270,13 @@ Santiago adelantó sus pasos contra el contrato y los probó con sustitutos de l
 | Santiago 5 a Santiago 7 | `fake_session.py` y `server.py` completo | Nada: cerrados. `test_server.py` pasa entero |
 | Santiago 8 a Santiago 10 | `client.py`: estado, reglas R1 a R3, consola y `/safety` | Nada: cerrados |
 | Santiago 11 y Santiago 12 | `dashboard.py` completo y el panel 1 | Nada: cerrados. Santiago revisó `session.py` y `mitm.py` (Daniel 8 y Daniel 9) con el resto de los módulos de Daniel, que cumplen el contrato, y les dio formato y documentación |
-| Santiago 13 | `client.py` con la sesión real; el guion completo comprobado en un computador, con el atacante, el panel y la escena del intermediario | Nada: cerrado. Daniel repasa el guion en su paso Daniel 10 |
+| Santiago 13 | `client.py` con la sesión real; el guion completo comprobado en un computador, con el atacante, el panel y la escena del intermediario | Nada: cerrado. Daniel repasó el guion en los ensayos (Daniel 10) |
 | Santiago 14 | `attacker.py`: `attack()` y la tabla de consola | Nada: cerrado |
 | Santiago 15 | Los paneles 2 y 5; en `attacker.py`, `follow`, `attack_log.jsonl` y la comparación | Nada: cerrado. Santiago revisó `test_attacker.py` y `test_dashboard.py` (Juan 15), les añadió las pruebas de nueve criterios que faltaban y arregló `test_replay_keeps_order`, que fallaba a veces en Windows |
-| Santiago 16 | `--evil swap-bundle` en `server.py`, el panel 6 y lo que encontró `test_server.py` | Wireshark en la red, que faltó en los dos primeros ensayos y se hace en el segundo ensayo completo (Común 5); las cuatro pruebas de `swap-bundle` ya pasan |
-| Santiago 17 | Los paneles 3 y 4, las vistas de la columna derecha y el README completo | La revisión del panel 3 (Juan 16); el panel 4 ya se comprobó con el `initial` real |
+| Santiago 16 | `--evil swap-bundle` en `server.py`, el panel 6 y lo que encontró `test_server.py` | Nada: cerrado. Wireshark capturó en la red el segundo ensayo completo (Común 5), sin ningún texto en claro; las cuatro pruebas de `swap-bundle` pasan |
+| Santiago 17 | Los paneles 3 y 4, las vistas de la columna derecha y el README completo | La revisión del panel entero, que hace Santiago en lugar de Daniel 13 y Juan 16 e incluye el rediseño que Juan fusionó el 15 de diciembre de 2026; el panel 4 ya se comprobó con el `initial` real |
 
-Falta entero Santiago 18. Para Daniel y Juan, esto significa:
+Falta entero Santiago 18, que desde el 15 de diciembre de 2026 es el informe completo y todas las diapositivas. Para Daniel y Juan, esto significa:
 
 - **Todo el código se importa y `pytest` corre entero**: $638$ pruebas, que pasan en los tres computadores (comprobado en el primer ensayo de red, Común 3).
 - **Los clientes usan la sesión real desde Santiago 13**: ya nadie importa `fake_session.py`, y el primer ensayo de red (Común 3) se hizo con la criptografía real. `test_client.py` y `test_integration.py` (Juan 14) los prueban sobre una Eve en `127.0.0.1`: las reglas R1 a R3, el reinicio de los clientes y de Eve, y el guion entero por la red con el atacante sobre el registro.
@@ -1284,13 +1284,14 @@ Falta entero Santiago 18. Para Daniel y Juan, esto significa:
 - **Lo que el contrato no fijaba, Santiago lo decidió y lo escribió en su plan**, en las secciones 8 (Eve), 9 (clientes), 10 (atacante) y 11 (panel), bajo «Criterios fijados en el paso Santiago N». Las pruebas de Juan (Juan 13 a Juan 15) los comprueban; si una prueba pide otra cosa, se habla antes de cambiar el código o la prueba.
 - **El contrato fue la versión 1, y con ella se alcanzó el hito 1**: Santiago hizo la sesión de contrato (Común 1) solo, con el visto bueno de Daniel y de Juan; repasó la sección 5 contra el código de `main` y confirmó los puntos que el código ya usaba: `victim` en `RelayServer` y `source` en los eventos del panel (sección 5.17), el vaciado de `seen_msg_ids` con una Eve nueva (sección 5.15) y `PreKeyStore()` sin argumentos (sección 5.3); y, de los módulos de Daniel, `frozen=True` en `IdentityKeyPair` y `WireMessage` (secciones 5.3 y 5.6), `None` por omisión en la preclave de un solo uso de `PreKeyBundle` e `InitialHeader` (secciones 5.3 y 5.4), `offset=0` en `read_u32` (sección 5.1) e `iterations` en `safety_number` (sección 5.7).
 - **La versión 2 del contrato ya está en el código**: Santiago la propuso el 11 de diciembre de 2026, con el visto bueno de Daniel y de Juan, para resolver los dos límites que quedaban (preguntas 13 y 14 de la sección 10.4). Cambia la regla del cliente al recibir (sección 5.6) y el formato del estado (sección 5.15), y solo toca `client.py` y `attacker.py`: `session.py`, `mirror.py` y `mitm.py` quedan como estaban. El guion no cambia, y la preparación de la demostración ya aparta los estados viejos, que la versión 2 rechaza (sección 8.1).
-- **Con el primer ensayo de red (Común 3), el 14 de diciembre de 2026, se alcanzó el hito 2**: Alice y Bob conversaron a través de Eve en los tres computadores con la sesión real, y `pytest` pasó entero en los tres. Ese mismo día, el primer ensayo completo (Común 4) corrió el guion en los tres computadores, salvo la captura de Wireshark en la red, y sus registros no se guardaron. Para el hito 3 faltan el segundo ensayo completo (Común 5), con esa captura y los registros en `ensayo/`, y el congelamiento del núcleo (Común 6).
+- **Con el primer ensayo de red (Común 3), el 14 de diciembre de 2026, se alcanzó el hito 2**: Alice y Bob conversaron a través de Eve en los tres computadores con la sesión real, y `pytest` pasó entero en los tres. Ese mismo día, el primer ensayo completo (Común 4) corrió el guion en los tres computadores, salvo la captura de Wireshark en la red, y sus registros no se guardaron.
+- **El segundo ensayo completo (Común 5) se hizo el 15 de diciembre de 2026**: el guion entero en los tres computadores, con el panel y la escena del intermediario; el atacante dio la tabla de la sección 6.9 fila por fila, Wireshark capturó en la red sin ningún texto en claro y los registros quedaron en `ensayo/`. Con él se alcanzó el hito 3, y ese mismo día se dieron por terminados los demás pasos comunes (Común 2 y Común 6 a Común 9). También ese día Santiago asumió la revisión del panel (Daniel 13 y la parte de Juan 16) y el informe completo con las diapositivas (Daniel 14 y Daniel 15, Juan 16 y Juan 17), que se dieron por terminados en sus planes: solo quedan abiertos Santiago 17 y Santiago 18.
 
 ## 10. Informe y presentación
 
 ### 10.1 Esqueleto del informe
 
-Cada uno escribe la sección de su componente; la introducción, la discusión y las conclusiones se escriben entre los tres, y Daniel arma el documento final.
+Desde el 15 de diciembre de 2026, Santiago escribe el informe completo y arma el documento final (Santiago 18); el nombre entre paréntesis dice de qué componente sale cada sección.
 
 1. **Introducción**: el problema del cartero y los tres problemas de la propuesta.
 2. **Modelo de amenaza**: Eve como servidor que lo graba todo y puede actuar, el robo del estado de un dispositivo y lo que queda fuera. Se apoya en las Definiciones 112 y 113 de las notas (modelos de ataque y objetivos de un acuerdo de clave).
@@ -1310,7 +1311,7 @@ Cada uno escribe la sección de su componente; la introducción, la discusión y
 
 ### 10.3 Presentación
 
-Estructura sugerida, a ajustar con la duración que dé el profesor:
+Estructura sugerida, a ajustar con la duración que dé el profesor. Las diapositivas de todos los bloques las hace Santiago (Santiago 18):
 
 | Bloque | Quién | Contenido |
 |---|---|---|
@@ -1370,22 +1371,20 @@ La propuesta remite a las notas del profesor (Tema 11, Def. 11.9, etc.). Esta ta
 | Una pérdida o una excepción desincroniza la sesión | Tras un mensaje perdido o alterado, los siguientes tampoco descifran | Los cinco mecanismos de la sección 6.4 y sus pruebas de entregas permutadas. |
 | La red del salón no deja comunicarse a los computadores | `Test-NetConnection` falla | Hotspot propio, regla del cortafuegos, IP comprobada en el momento y montaje de un computador como respaldo. |
 | El panel se come el tiempo del núcleo | Con el atacante ya hecho (Santiago 15), la demostración aún no corre de punta a punta | El panel es una vista sobre registros que ya existen: fase 1 primero, fase 2 después del congelamiento del núcleo, y el atacante de consola como respaldo. |
-| La demostración en vivo falla | | Panel en modo de repetición y video (sección 8.4). |
+| La demostración en vivo falla | | Panel en modo de repetición (sección 8.4). |
 | Alguien solo conoce su parte | En el primer ensayo alguien no sabe responder fuera de su bloque | Revisión cruzada de *pull requests* y ensayo rotativo. |
 | Las pruebas se atrasan y frenan a los demás | Un módulo terminado se queda esperando sus pruebas | Juan escribe las pruebas de cada módulo antes que el módulo, según el orden de sus pasos; mientras tanto, quien implementa comprueba a mano con los casos de su plan. |
-| El computador de Eve falla en la presentación | No arranca, no proyecta o no se conecta al hotspot | Los registros del mejor ensayo y el video en la memoria USB; el montaje de un computador se ensaya también en el portátil de Daniel o de Juan. |
+| El computador de Eve falla en la presentación | No arranca, no proyecta o no se conecta al hotspot | Los registros del mejor ensayo en la memoria USB, para el modo de repetición en otro computador. |
 
 ## 13. Lista de verificación de la entrega
 
 - [ ] `python -m pytest -q` pasa entero en los tres computadores, instalados con `scripts/install.ps1`.
 - [ ] Los vectores de la sección 7.1 están en `test_primitives.py` y en `test_fingerprint.py`.
 - [ ] La tabla de la sección 6.9 sale igual en `test_security.py`, en la consola del atacante y en el panel.
-- [ ] La demostración completa corrió en los tres computadores sobre el hotspot, y también en el montaje de un computador.
+- [ ] La demostración completa corrió en los tres computadores sobre el hotspot.
 - [ ] Los registros del mejor ensayo están guardados y el panel los reproduce en modo de repetición.
 - [ ] El README explica la instalación, la red (sección 4.3), el arranque de Eve, de los clientes, del atacante y del panel, y las opciones de demostración.
-- [ ] La captura `.pcapng` y sus imágenes están en `docs/capturas/`.
 - [ ] El informe cubre las desviaciones D1 a D5, los mensajes desordenados con su coste y la discusión de metadatos.
-- [ ] El video de respaldo está guardado y probado.
 - [ ] Después de la presentación, la regla `e2echat` del cortafuegos se retiró del computador de Eve.
 - [ ] Hubo dos ensayos cronometrados, uno con las partes rotadas.
 - [ ] No hay claves, estados ni registros reales en el repositorio: `state/`, `logs/`, `robado/` y `ensayo/` van en `.gitignore`.

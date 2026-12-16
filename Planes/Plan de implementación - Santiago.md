@@ -47,7 +47,7 @@ Además: la red del hotspot y el cortafuegos, Wireshark, el video de respaldo, e
 
 **Lo que no haces.** La criptografía: las primitivas, el llavero, X3DH, la sesión, los números de seguridad y las claves falsas son de Daniel; el sobre, el trinquete, el espejo y la comparación, de Juan. **Las pruebas oficiales, también las de tus módulos, las escribe Juan** (pasos Juan 13 a Juan 15); mientras tanto compruebas a mano con los casos de cada sección.
 
-**Revisión cruzada.** Juan revisa tus *pull requests* de Eve, los clientes y el atacante; Daniel, los del panel. Tú revisas los de Daniel: el llavero, X3DH, la sesión, los números de seguridad y el intermediario.
+**Revisión cruzada.** Juan revisa tus *pull requests* de Eve, los clientes y el atacante; Daniel, los del panel, hasta el 15 de diciembre de 2026, cuando asumiste tú la revisión del panel (Santiago 17). Tú revisas los de Daniel: el llavero, X3DH, la sesión, los números de seguridad y el intermediario.
 
 ## 2. Este computador como Eve
 
@@ -162,7 +162,7 @@ ensayo/
 !docs/capturas/*.pcapng
 ```
 
-`state-*/` y `logs-*/` cubren las carpetas de la escena del intermediario (`state-mitm`, `logs-mitm`). La captura final sí se guarda en `docs/capturas/`.
+`state-*/` y `logs-*/` cubren las carpetas de la escena del intermediario (`state-mitm`, `logs-mitm`). Una captura en `docs/capturas/` sí entraría en Git.
 
 **5. `scripts/install.ps1`**, completo:
 
@@ -278,7 +278,7 @@ Tiene que imprimir `ping`. Si falla, se mira el *changelog* de `websockets` ante
 | `attacker.py` | **Santiago 15** | El panel; pruebas de Juan (Juan 15) | Maestro, 5.17 y 6.9 |
 | `--evil swap-bundle` | **Santiago 16** | La escena del intermediario (Daniel 12) | Maestro, 6.6 |
 | Panel, fase 1 (paneles 1, 2, 5 y 6) | **Santiago 16** | Ensayos (Común 4); pruebas de Juan (Juan 15) | Maestro, 6.10 |
-| Panel, fase 2 (paneles 3 y 4) | Santiago 17 | Presentación; revisión de Juan (Juan 16) | Maestro, 6.10 |
+| Panel, fase 2 (paneles 3 y 4) | Santiago 17 | Presentación | Maestro, 6.10 |
 | `README.md` completo | Santiago 17 | Entrega | Maestro, 13 |
 
 Los pasos en negrita son **entregas que otro espera** (sección 9.3 del maestro): cuando una esté en `main`, avisas en el grupo, y si ves que se va a demorar, avisas a quien la espera.
@@ -612,7 +612,7 @@ function parseHeader(b64) {
 - **Panel 3.** Una fila por clave de trinquete, en el orden de los colores del panel 1, con el color y el nombre de quien la usó; arriba, la fila «X3DH» con $SK$, siempre vacía. Cada fila lleva su raíz «RK» y una caja por mensaje en orden de $n$, con su etiqueta (sin guion, `#msg_id`) y el borde del color de su clave; las raíces se unen con una flecha hacia abajo, la cadena raíz. Llena es oscura con letra blanca y vacía es blanca: se distinguen por el relleno, no solo por el color. Leyenda fija: «Llena: Eve la conoce o la deriva; vacía: no. Las flechas van en un solo sentido: con una clave no se calcula la anterior.».
 - Antes de `state_loaded` todo va vacío, con la nota «Antes del robo, todo vacío: Eve no tiene ninguna clave.». Después, una caja está llena si su `attempt` es legible. **La raíz está llena si Eve conoce la cadena desde su primera clave**: algún mensaje de la fila tiene `stolen_ratchet_key`, o el de $n = 0$ se leyó por `sending_chain` o `receiving_chain`. Una cadena robada a mitad, con sus primeras claves ya borradas, deja la raíz vacía aunque se lean las cajas siguientes. Al final de una fila cuyo último mensaje se leyó por la cadena (esos tres motivos) va la caja punteada «siguiente»: Eve ya puede derivar la clave que sigue.
 - La raya roja «Diffie-Hellman nuevo: Eve pierde la cadena» va antes de la primera fila con `new_ratchet_key`, y bajo ella no se dibuja la flecha de la raíz. Un mensaje con encabezado ilegible no tiene caja. Con el guion: raíces llenas solo en la segunda clave de Bob (B3 y B4) y en la tercera de Alice (A7); cajas llenas A5, B3, B4 y A7; «siguiente» después de B4 y de A7; la raya antes de B5.
-- Se cierra con la revisión de Juan del panel 3 (Juan 16). El panel 4 ya se comprobó con el `initial` real de la sesión de Daniel (Santiago 13): las cifras de $IK_A$, $EK_A$, $IK_B$ y $SPK_B$ son las del registro de Eve.
+- Se cierra con tu revisión del panel entero, que asumiste el 15 de diciembre de 2026 en lugar de Daniel 13 y Juan 16 y que incluye el rediseño que Juan fusionó ese día. El panel 4 ya se comprobó con el `initial` real de la sesión de Daniel (Santiago 13): las cifras de $IK_A$, $EK_A$, $IK_B$ y $SPK_B$ son las del registro de Eve.
 
 ## 12. La red
 
@@ -655,13 +655,13 @@ Get-NetIPAddress -InterfaceAlias "Wi-Fi" -AddressFamily IPv4
 1. Interfaz `Wi-Fi`, filtro de captura `tcp port 8765`.
 2. Filtro de visualización `websocket`: Wireshark disecciona el WebSocket y muestra el JSON de cada trama.
 3. Qué señalar: las direcciones IP de Alice y de Bob, el `ciphertext` en base64, el `header` y los tamaños (sección 8.3 del maestro).
-4. *File*, *Save As*, en `docs\capturas\demo.pcapng`, y dos capturas de pantalla en la misma carpeta. Le pasas la captura a Juan para su sección de evaluación.
+4. *File*, *Save As*: la del segundo ensayo completo (Común 5) quedó en `ensayo\captura.pcapng`, fuera de Git.
 
 **En el montaje de un computador**, la interfaz es la de *loopback* de Npcap (*Adapter for loopback traffic capture*).
 
 ## 14. Respaldo: video y montaje de un computador
 
-**Montaje de un computador** (sección 8.4 del maestro): Eve en `127.0.0.1` y los dos clientes en dos ventanas de este mismo computador, con la misma carpeta `state` (cada usuario tiene su archivo). Antes se apartan los registros y los estados y se crea `robado\`, con las órdenes de la sección 17, todas en este computador. El robo es `Copy-Item state\bob.json robado\bob.json`. Se ensaya al menos una vez, en el ensayo Común 5, y también en el portátil de Daniel o de Juan, por si este computador falla.
+**Montaje de un computador** (sección 8.4 del maestro): Eve en `127.0.0.1` y los dos clientes en dos ventanas de este mismo computador, con la misma carpeta `state` (cada usuario tiene su archivo). Antes se apartan los registros y los estados y se crea `robado\`, con las órdenes de la sección 17, todas en este computador. El robo es `Copy-Item state\bob.json robado\bob.json`. No se ensayó: en el segundo ensayo completo (Común 5) la red funcionó y no hizo falta.
 
 **Los registros del mejor ensayo**: después de un ensayo completo bueno, la carpeta `logs` se copia a `ensayo`:
 
@@ -671,7 +671,7 @@ Copy-Item logs ensayo -Recurse
 
 y se lleva también en la memoria USB.
 
-**El video**: en el ensayo Común 5, el panel en modo de repetición, en pantalla completa, grabado con la Herramienta Recortes de Windows 11 (su modo de grabación de pantalla). Se guarda en la memoria USB y se prueba que se reproduce en otro computador.
+**El video** no se grabó: en el segundo ensayo completo (Común 5) todo funcionó y no hizo falta. El respaldo es el panel en modo de repetición con `ensayo/`.
 
 ## 15. README
 
@@ -696,8 +696,8 @@ Los pasos van en orden, pero sin fechas: puedes hacerlos de seguido, a tu ritmo.
 | Santiago 1 | Comprobaciones del computador; el esqueleto del repositorio, `install.ps1` e invitaciones (sección 3); instalas Wireshark (sección 13) | | **Daniel y Juan pueden clonar** |
 | Santiago 2 | `scripts/echo_check.py`; lees X3DH (secciones 3.1 a 3.3 y 4.7), el resumen del doble trinquete (secciones 1 y 2) y la documentación de `websockets` | Santiago 1 | `websockets` 17 comprobado |
 | Santiago 3 | Preparas para la sesión de contrato las tablas de las secciones 5.8 y 5.9, el formato del estado, `demo/guion.json` y los puntos de entrada de la sección 5.17 en `raise NotImplementedError` | Santiago 2 | Todo listo para la sesión |
-| Común 1 | Sesión de contrato. Como el código llegó antes, la haces solo, con el visto bueno de Daniel y de Juan: repasas la sección 5 del maestro contra el código de `main` y confirmas los puntos que el código añadió (sección 9.6 del maestro) | Santiago 3 | Contrato confirmado (versión 1) |
-| Común 2 | Reunión con el profesor | Común 1 | |
+| Común 1 | Sesión de contrato. Como el código llegó antes, la haces solo, con el visto bueno de Daniel y de Juan: repasas la sección 5 del maestro contra el código de `main` y confirmas los puntos que el código añadió (sección 9.6 del maestro). **Hecho el 10 de diciembre de 2026** | Santiago 3 | Contrato confirmado (versión 1) |
+| Común 2 | Reunión con el profesor. **Se dio por terminado el 15 de diciembre de 2026** | Común 1 | |
 | Santiago 4 | `protocol.py` | `errors.py` (Común 1) | En `main` |
 | Santiago 5 | `fake_session.py`; esqueleto de `server.py` (`handler`, despacho, `hello`) | Santiago 4, `encoding.py` (Daniel 3) y `keys.py` (Daniel 4) | `fake_session` en `main` |
 | Santiago 6 | `server.py`: `register`, `send`, `deliver`, `ack`, colas y registro; comprobación a mano con dos conexiones; `connected` y `disconnected` | Santiago 5 | |
@@ -713,13 +713,13 @@ Los pasos van en orden, pero sin fechas: puedes hacerlos de seguido, a tu ritmo.
 | Santiago 15 | `attacker.py`: `follow`, `attack_log.jsonl` y la comparación con `baselines.py`; panel 2 y panel 5 | Santiago 14 y `baselines.py` (Juan 11) | **`attacker` en `main`** |
 | Santiago 16 | `--evil swap-bundle` con `FakeIdentity`; panel 6; Wireshark en el computador y en la red; arreglas lo que encuentre `test_server.py` | `mitm.py` (Daniel 9) y `test_server.py` (Juan 13) | **Panel, fase 1, en `main`** |
 | Común 4 | Primer ensayo completo en los tres computadores; guardas los registros en `ensayo/`; arreglas lo que encuentren `test_client.py` y `test_integration.py`. **Hecho el 14 de diciembre de 2026, salvo la captura de Wireshark en la red y `ensayo/`, que pasan al segundo ensayo (Común 5)** | Santiago 16 y Juan 14 | |
-| Común 5 | Segundo ensayo, con la captura de Wireshark en la red (sección 13) y sus registros en `ensayo/`; ensayo del montaje de un computador; video con el modo de repetición | Común 4 | Respaldo listo |
-| Común 6 | **Congelamiento del núcleo** | Común 5 y Juan 15 | Demostración completa con el panel |
-| Santiago 17 | Panel, fase 2 (paneles 3 y 4); README completo | Santiago 16 | Panel terminado |
-| Santiago 18 | Sección 6 del informe (arquitectura e implementación); tus diapositivas del problema y de la arquitectura | | |
-| Común 7 | Ensayo en el salón si se puede: hotspot, proyector, HDMI | Común 6 | |
-| Común 8 | Dos ensayos cronometrados; en el segundo presentas el problema 1 | Santiago 17 y Santiago 18 | |
-| Común 9 | Entrega y presentación; después, `Remove-NetFirewallRule -DisplayName "e2echat"` | Común 8 | |
+| Común 5 | Segundo ensayo, con la captura de Wireshark en la red (sección 13) y sus registros en `ensayo/`; ensayo del montaje de un computador; video con el modo de repetición. **Hecho el 15 de diciembre de 2026; el montaje de un computador y el video no hicieron falta** | Común 4 | Respaldo listo |
+| Común 6 | **Congelamiento del núcleo**. **Se dio por terminado el 15 de diciembre de 2026** | Común 5 y Juan 15 | Demostración completa con el panel |
+| Santiago 17 | Panel, fase 2 (paneles 3 y 4); README completo; desde el 15 de diciembre de 2026, revisas el panel entero en lugar de Daniel 13 y Juan 16 | Santiago 16 | Panel terminado |
+| Santiago 18 | El informe completo, con el documento final, y todas las diapositivas; desde el 15 de diciembre de 2026, en lugar de Daniel 14 y Daniel 15 y Juan 16 y Juan 17 | | |
+| Común 7 | Ensayo en el salón si se puede: hotspot, proyector, HDMI. **Se dio por terminado el 15 de diciembre de 2026** | Común 6 | |
+| Común 8 | Dos ensayos cronometrados; en el segundo presentas el problema 1. **Se dio por terminado el 15 de diciembre de 2026** | Santiago 17 y Santiago 18 | |
+| Común 9 | Entrega y presentación; después, `Remove-NetFirewallRule -DisplayName "e2echat"`. **Se dio por terminado el 15 de diciembre de 2026** | Común 8 | |
 
 ## 17. La demostración desde Eve
 
@@ -786,13 +786,15 @@ Las del paso 9: Eve suplantando a Bob, con registros aparte, y el panel sobre el
 
 Bob se conecta con `--state-dir state-mitm`, después Alice; Alice hace `/chat bob` y escribe «Hola Bob»; el panel 6 lo muestra en claro; los dos hacen `/safety` y leen sus cifras frente a frente.
 
-**Al terminar**: detienes Wireshark y guardas la captura en `docs\capturas\`; en la terminal de administrador, `Remove-NetFirewallRule -DisplayName "e2echat"`.
+**Al terminar**: detienes Wireshark; en la terminal de administrador, `Remove-NetFirewallRule -DisplayName "e2echat"`.
 
-**Si algo falla**: la sección 8.4 del maestro; primero el montaje de un computador, después el panel con `--replay ensayo --speed 2`, después el video.
+**Si algo falla**: la sección 8.4 del maestro; primero el montaje de un computador, después el panel con `--replay ensayo --speed 2`.
 
 ## 18. Informe y presentación
 
-**Tu sección del informe** (sección 10.1 del maestro), la 6, *Arquitectura e implementación*: los tres computadores y por qué Eve es el servidor; las capas y la regla de que el núcleo no importa nada de las otras; el protocolo de red y los dos registros; las reglas de persistencia R1 a R3 y el guardado atómico; Eve con sus opciones de demostración; el atacante pasivo y el panel con su regla de honestidad. Además le pasas a Juan la captura y las cifras de los ensayos para la evaluación.
+**Desde el 15 de diciembre de 2026 escribes el informe completo, armas el documento final y haces todas las diapositivas**, en lugar de Daniel 14 y Daniel 15 y Juan 16 y Juan 17. Lo que debe cubrir cada sección está en la sección 10.1 del maestro, en la sección 15 del plan de Daniel y en la 13 del de Juan.
+
+**Tu sección del informe** (sección 10.1 del maestro), la 6, *Arquitectura e implementación*: los tres computadores y por qué Eve es el servidor; las capas y la regla de que el núcleo no importa nada de las otras; el protocolo de red y los dos registros; las reglas de persistencia R1 a R3 y el guardado atómico; Eve con sus opciones de demostración; el atacante pasivo y el panel con su regla de honestidad.
 
 **Tus bloques de la presentación** (sección 10.3 del maestro): *El problema* (el cartero, los tres problemas y por qué Eve es el servidor) y *Arquitectura* (los tres computadores, las capas, el protocolo, la persistencia y los mensajes desordenados). En la demostración conduces desde la pantalla de Eve. En el ensayo rotado presentas el problema 1 de Daniel.
 
@@ -817,8 +819,8 @@ Bob se conecta con `--state-dir state-mitm`, después Alice; Alice hace `/chat b
 - [ ] El atacante da la tabla de la sección 6.9 del maestro en consola y en `attack_log.jsonl`.
 - [ ] Panel: fase 1 antes del congelamiento del núcleo (Común 6), fase 2 antes de los ensayos cronometrados (Común 8), solo en `127.0.0.1`, legible en el proyector.
 - [ ] `test_server.py`, `test_client.py`, `test_integration.py`, `test_attacker.py` y `test_dashboard.py` en verde.
-- [ ] Wireshark instalado; captura `.pcapng` e imágenes en `docs/capturas/`.
-- [ ] Registros del mejor ensayo en `ensayo/` y en la memoria USB; video probado; montaje de un computador ensayado.
+- [ ] Wireshark instalado; la captura del segundo ensayo en `ensayo/`.
+- [ ] Registros del mejor ensayo en `ensayo/` y en la memoria USB.
 - [ ] README completo.
-- [ ] Sección 6 del informe escrita.
+- [ ] El informe completo y todas las diapositivas.
 - [ ] Regla `e2echat` del cortafuegos retirada después de la presentación.

@@ -38,7 +38,7 @@ Escrito el 5 de diciembre de 2026, con pasos numerados en lugar de un calendario
 
 **Las pruebas son tuyas** (sección 7 del maestro). Las escribes a partir del contrato, **casi siempre antes que el código que prueban**, en el orden de la sección 11: así Daniel y Santiago saben cuándo han terminado. También revisas cualquier prueba que otro agregue. Si alguien cree que una prueba pide algo distinto del contrato, lo hablan antes de cambiar el código o la prueba; si el contrato estaba mal, se corrige en el plan maestro.
 
-**Revisión cruzada.** Daniel revisa tus *pull requests* del trinquete, el espejo y la comparación; las pruebas las revisa el dueño del módulo que prueban. Tú revisas los de Santiago sobre Eve, los clientes y el atacante, y en el paso Juan 16 revisas el panel 3, que dibuja tus cadenas.
+**Revisión cruzada.** Daniel revisa tus *pull requests* del trinquete, el espejo y la comparación; las pruebas las revisa el dueño del módulo que prueban. Tú revisas los de Santiago sobre Eve, los clientes y el atacante; el panel 3, que dibuja tus cadenas, lo revisa Santiago desde el 15 de diciembre de 2026 (Santiago 17).
 
 **Por qué tu parte es el centro.** Las dos propiedades que la presentación tiene que demostrar, el secreto hacia adelante y la seguridad poscompromiso, salen del trinquete, y la tabla del atacante que se proyecta sale de tu espejo.
 
@@ -508,8 +508,8 @@ Los pasos van en orden, pero sin fechas: puedes hacerlos de seguido, a tu ritmo.
 |---|---|---|---|
 | Juan 1 | Preparas tu computador (sección 2) | El repositorio (Santiago 1) | `pytest` corre en tu computador |
 | Juan 2 | Lees las secciones 1 a 3, 7.2 y 8 del doble trinquete y las secciones 2 y 3 de X3DH (sección 2, punto 6) | | Puedes dibujar las tres cadenas |
-| Común 1 | Sesión de contrato. Como el código llegó antes, la hace Santiago solo, con tu visto bueno y el de Daniel: repasa la sección 5 del maestro contra el código de `main` y confirma los puntos que el código añadió (sección 9.6 del maestro) | Lo que prepara Santiago (Santiago 3) | Contrato confirmado (versión 1) |
-| Común 2 | Reunión con el profesor | Común 1 | |
+| Común 1 | Sesión de contrato. Como el código llegó antes, la hace Santiago solo, con tu visto bueno y el de Daniel: repasa la sección 5 del maestro contra el código de `main` y confirma los puntos que el código añadió (sección 9.6 del maestro). **Hecho el 10 de diciembre de 2026** | Lo que prepara Santiago (Santiago 3) | Contrato confirmado (versión 1) |
+| Común 2 | Reunión con el profesor. **Se dio por terminado el 15 de diciembre de 2026** | Común 1 | |
 | Juan 3 | `conftest.py`, `test_primitives.py` y `test_encoding.py` | Común 1 | **En `main`** |
 | Juan 4 | `envelope.py` y `test_envelope.py` | Las primitivas (Daniel 3) | **En `main`** |
 | Juan 5 | `test_keys.py`, `test_x3dh.py` y `test_fingerprint.py` | Común 1 | **Pruebas del llavero, X3DH y números en `main`** |
@@ -525,13 +525,13 @@ Los pasos van en orden, pero sin fechas: puedes hacerlos de seguido, a tu ritmo.
 | Juan 14 | `test_client.py` y `test_integration.py`; los escribió Santiago (sección 9.6 del maestro) | Los clientes con la sesión real (Santiago 13) | |
 | Común 4 | Primer ensayo completo en los tres computadores, como Bob. **Hecho el 14 de diciembre de 2026** | Juan 14 | |
 | Juan 15 | `test_attacker.py` y `test_dashboard.py` | El atacante y el panel (Santiago 15 y Santiago 16) | |
-| Común 5 | Segundo ensayo | Común 4 | |
-| Común 6 | **Congelamiento del núcleo**: desde aquí solo se corrigen errores | Común 5 y Juan 15 | `pytest` entero en verde en los tres computadores |
-| Juan 16 | Secciones 4 (doble trinquete), 5 (sobre del mensaje) y 7 (evaluación) del informe; revisas el panel 3 de Santiago | El panel, fase 2 (Santiago 17), para la revisión | Borradores |
-| Juan 17 | Tus diapositivas de los problemas 2 y 3; la tabla del atacante y la de pruebas para la sección 7 | Juan 16 | |
-| Común 7 | Ensayo en el salón, si se puede | Común 6 | |
-| Común 8 | Dos ensayos cronometrados; en el segundo presentas el problema y la arquitectura | Juan 17 | |
-| Común 9 | Entrega | Común 8 | |
+| Común 5 | Segundo ensayo. **Hecho el 15 de diciembre de 2026** | Común 4 | |
+| Común 6 | **Congelamiento del núcleo**: desde aquí solo se corrigen errores. **Se dio por terminado el 15 de diciembre de 2026** | Común 5 y Juan 15 | `pytest` entero en verde en los tres computadores |
+| Juan 16 | Secciones 4 (doble trinquete), 5 (sobre del mensaje) y 7 (evaluación) del informe; revisas el panel 3 de Santiago. **Se dio por terminado el 15 de diciembre de 2026: el informe lo escribe Santiago (Santiago 18) y el panel lo revisa él (Santiago 17)** | El panel, fase 2 (Santiago 17), para la revisión | Borradores |
+| Juan 17 | Tus diapositivas de los problemas 2 y 3; la tabla del atacante y la de pruebas para la sección 7. **Se dio por terminado el 15 de diciembre de 2026: las diapositivas y las tablas las hace Santiago (Santiago 18)** | Juan 16 | |
+| Común 7 | Ensayo en el salón, si se puede. **Se dio por terminado el 15 de diciembre de 2026** | Común 6 | |
+| Común 8 | Dos ensayos cronometrados; en el segundo presentas el problema y la arquitectura. **Se dio por terminado el 15 de diciembre de 2026** | Juan 17 | |
+| Común 9 | Entrega. **Se dio por terminado el 15 de diciembre de 2026** | Común 8 | |
 
 ## 12. Tu papel en la demostración: Bob
 
@@ -573,6 +573,8 @@ $hhmm = Get-Date -Format "HHmm"; foreach ($folder in "state", "state-mitm") { if
 
 ## 13. Informe y presentación
 
+**Desde el 15 de diciembre de 2026, el informe completo y las diapositivas los hace Santiago (Santiago 18)**: lo que sigue queda como lo que deben cubrir las secciones de tus componentes y lo que presentas.
+
 **Tus secciones del informe** (sección 10.1 del maestro):
 
 - **4, Doble trinquete**: las tres cadenas de derivación; el trinquete simétrico como generador con resistencia al retroceso y el de Diffie-Hellman como resiembra con entropía nueva (Definición 28 de las notas); los mensajes desordenados con lo que cuestan (sección 6.4 del maestro); los enunciados de las dos propiedades de la sección 10.2 del maestro.
@@ -601,6 +603,5 @@ $hhmm = Get-Date -Format "HHmm"; foreach ($folder in "state", "state-mitm") { if
 - [ ] El espejo da los catorce `reason` del guion y no toca el estado robado.
 - [ ] `run_comparison` da las tres columnas de la sección 6.9 del maestro.
 - [ ] Todas las pruebas del catálogo existen y `python -m pytest -q` pasa en los tres computadores.
-- [ ] Revisaste los *pull requests* de Eve, los clientes y el atacante, y el panel 3.
+- [ ] Revisaste los *pull requests* de Eve, los clientes y el atacante.
 - [ ] Probaste la conexión a Eve desde tu portátil en el hotspot.
-- [ ] Secciones 4, 5 y 7 del informe escritas.
