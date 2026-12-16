@@ -1,0 +1,495 @@
+% Slides for the final project of the course Criptografia y seguridad: an
+% end-to-end encrypted chat in the style of Signal, with X3DH, the Double
+% Ratchet and Eve as the relay server and the adversary.
+%
+% Ten minutes of slides before fifteen minutes of live demonstration. The order
+% follows the blocks of section 10.3 of the master plan, so that each member
+% presents his part: the problem (Santiago), X3DH (Daniel), the two ratchets and
+% the theft table (Juan), and the architecture and the script (Santiago).
+%
+% Every number comes from its source: the test count from pytest, the theft
+% table from ensayo/attack_log.jsonl of the second rehearsal (15 December 2026),
+% and the parameters from the code.
+%
+% Same Beamer design as the challenge decks of the course: Metropolis theme,
+% Palatino text with Euler math, and the deep blue and accent palette. The deck
+% does not load babel, so the date is written by hand.
+
+\documentclass[aspectratio=167, 11pt]{beamer}
+
+\usetheme[progressbar=frametitle, numbering=fraction, block=fill, sectionpage=none]{metropolis}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+
+% ------------------ fonts: Euler (math) + Palatino (text) ------------
+\usefonttheme{serif}
+\renewcommand{\rmdefault}{ppl}
+\usepackage{amsmath}
+\usepackage{euler}
+\usepackage{amssymb}
+% Metropolis asks for the upright shape 'up', which the Palatino and Computer
+% Modern Sans font definitions predate: load them now and map 'up' onto the
+% normal shape
+\makeatletter
+\input{t1ppl.fd}
+\input{t1cmss.fd}
+\makeatother
+\DeclareFontShape{T1}{ppl}{m}{up}{<->ssub * ppl/m/n}{}
+\DeclareFontShape{T1}{ppl}{b}{up}{<->ssub * ppl/b/n}{}
+\DeclareFontShape{T1}{cmss}{m}{up}{<->ssub * cmss/m/n}{}
+\DeclareFontShape{T1}{cmss}{bx}{up}{<->ssub * cmss/bx/n}{}
+% Inconsolata for the names of modules and options. Its T1 version turns -- into
+% a dash, which microtype switches off in the typewriter family and nowhere else
+\usepackage[varqu, scaled=0.92]{zi4}
+\usepackage[protrusion=false, expansion=false]{microtype}
+\DisableLigatures[-]{family=tt*}
+
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, calc, positioning, shapes.geometric}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage[most]{tcolorbox}
+
+% ragged paragraph column for the tables
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\renewcommand{\arraystretch}{1.2}
+
+% ----------------------- colour palette ------------------------------
+
+\definecolor{deepblue}{RGB}{18, 49, 92}
+\definecolor{softblue}{RGB}{86, 124, 176}
+\definecolor{softgray}{RGB}{244, 246, 249}
+\definecolor{accent}{RGB}{191, 73, 38}
+\definecolor{greenish}{RGB}{34, 120, 102}
+
+\setbeamercolor{normal text}{fg=black!85, bg=white}
+\setbeamercolor{frametitle}{bg=deepblue, fg=white}
+\setbeamercolor{progress bar}{fg=accent, bg=softblue!35}
+\setbeamercolor{title separator}{fg=accent}
+\setbeamercolor{structure}{fg=deepblue}
+\setbeamercolor{alerted text}{fg=accent}
+\setbeamercolor{example text}{fg=greenish}
+\setbeamercolor{block title}{bg=deepblue!92, fg=white}
+\setbeamercolor{block body}{bg=softgray, fg=black!85}
+\setbeamercolor{block title example}{bg=greenish!90, fg=white}
+\setbeamercolor{block body example}{bg=greenish!8, fg=black!85}
+\setbeamerfont{frametitle}{series=\bfseries, size=\large}
+% Itemize convention: diamond markers in the accent colour
+\setbeamertemplate{itemize item}{\textcolor{accent}{$\diamond$}}
+\setbeamertemplate{itemize subitem}{\textcolor{accent}{\scriptsize$\diamond$}}
+
+\setlength{\leftmargini}{1.2em}
+
+% ----------------------- notation ------------------------------------
+
+% concatenation, with the spacing of a binary operator
+\newcommand{\concat}{\mathbin{\|}}
+% what Eve reads and what she does not, in the theft table
+\newcommand{\lee}{\textcolor{accent}{legible}}
+\newcommand{\leen}{\textcolor{accent}{legibles}}
+\newcommand{\nolee}{\textcolor{greenish}{ilegible}}
+\newcommand{\noleen}{\textcolor{greenish}{ilegibles}}
+% a message of the script, in the colour of its sender
+\newcommand{\ma}[1]{\textcolor{deepblue}{\textbf{#1}}}
+\newcommand{\mb}[1]{\textcolor{softblue}{\textbf{#1}}}
+
+% ----------------------- boxes ---------------------------------------
+
+% Key idea of a slide
+\newtcolorbox{clave}[1][]{enhanced, colback=softgray, colframe=deepblue, boxrule=0pt, leftrule=2.5pt, arc=1pt, outer arc=1pt, left=6pt, right=6pt, top=3pt, bottom=3pt, fontupper=\small\raggedright, #1}
+% Warning: a price or a limit
+\newtcolorbox{alerta}[1][]{enhanced, colback=accent!7, colframe=accent, boxrule=0pt, leftrule=2.5pt, arc=1pt, outer arc=1pt, left=6pt, right=6pt, top=3pt, bottom=3pt, fontupper=\small\raggedright, #1}
+
+% ----------------------- figure styles -------------------------------
+
+\tikzset{
+    % the three parties
+    parte/.style     = {fill=deepblue, text=white, font=\footnotesize\bfseries, rounded corners=2pt, minimum width=3.2cm, minimum height=0.55cm},
+    eve/.style       = {parte, fill=accent},
+    % a computation or a value
+    caja/.style      = {draw=deepblue, thick, rounded corners=2pt, fill=softgray, align=center, minimum height=0.7cm, inner sep=3pt, font=\footnotesize},
+    calculo/.style   = {draw=deepblue, thick, rounded corners=2pt, fill=softgray, align=left, inner sep=4pt, font=\footnotesize},
+    secreto/.style   = {draw=greenish, thick, rounded corners=2pt, fill=greenish!10, align=center, inner sep=4pt, font=\footnotesize},
+    vista/.style     = {draw=accent, thick, rounded corners=2pt, fill=accent!6, align=left, inner sep=4pt, font=\footnotesize},
+    almacen/.style   = {cylinder, shape border rotate=90, aspect=0.25, draw=accent, thick, fill=accent!10, minimum width=1.3cm, minimum height=0.85cm},
+    vida/.style      = {draw=black!30, dashed, thick},
+    numero/.style    = {circle, fill=accent, text=white, inner sep=1pt, minimum size=11pt, font=\scriptsize\bfseries},
+    flecha/.style    = {deepblue, thick, -{Stealth[length=2mm]}},
+    flechaeve/.style = {accent, thick, dashed, -{Stealth[length=2mm]}},
+    % an HMAC or HKDF step in a chain
+    eslabon/.style   = {draw=deepblue, thick, rounded corners=2pt, fill=softgray, minimum width=1.1cm, minimum height=0.65cm, font=\footnotesize},
+    borrada/.style   = {draw=black!30, thick, rounded corners=2pt, fill=white, text=black!40, minimum width=1.1cm, minimum height=0.65cm, font=\footnotesize},
+    robada/.style    = {draw=accent, thick, rounded corners=2pt, fill=accent!10, minimum width=1.1cm, minimum height=0.65cm, font=\footnotesize},
+}
+
+% a step number of the X3DH flow, as a filled circle in the text
+\newcommand{\paso}[1]{\tikz[baseline=(n.base)]\node[numero](n){#1};}
+
+% ----------------------- title page ----------------------------------
+
+\title{Chat cifrado de extremo a extremo tipo Signal}
+\subtitle{Criptografía y seguridad}
+\author{\texorpdfstring{\textbf{Autores:} Juan Miguel Páez Tatis, Daniel Restrepo Diaz y Santiago Uribe Echavarria}{Juan Miguel Páez Tatis, Daniel Restrepo Diaz y Santiago Uribe Echavarria}}
+\institute{Universidad Nacional de Colombia --- Sede Medellín \\[2pt]
+Facultad de Ciencias --- Departamento de Matemáticas}
+\date{16 de diciembre de 2026}
+
+\setbeamercolor{title}{fg=deepblue}
+\setbeamercolor{subtitle}{fg=softblue}
+
+\begin{document}
+
+% =====================================================================
+% Slide 1: Title
+% =====================================================================
+\begin{frame}[plain]
+    \vspace*{-1.6em}
+    \titlepage
+\end{frame}
+
+% =====================================================================
+% Slide 2: The problem (Santiago)
+% =====================================================================
+\begin{frame}{El problema: Eve en medio}
+    Todo mensaje entre Alice y Bob pasa por Eve, el servidor, que es también el \alert{adversario}: guarda paquetes y colas, lo graba todo y puede entregar claves falsas. Cifrar no basta: aparecen tres problemas.
+
+    \vspace{0.5em}
+    \noindent\makebox[\linewidth][c]{%
+        \begin{tikzpicture}[x=1cm, y=1cm]
+            \node[parte] (a) at (0, 0) {Alice};
+            \node[eve, minimum width=4.2cm] (e) at (8.2, 0) {Eve, el servidor};
+            \node[parte] (b) at (16.4, 0) {Bob};
+            \draw[flecha] (a) -- node[above=1pt, font=\footnotesize] {mensaje cifrado} (e);
+            \draw[flecha] (e) -- node[above=1pt, font=\footnotesize] {mensaje cifrado} (b);
+        \end{tikzpicture}%
+    }
+
+    \vspace{0.5em}
+    \footnotesize
+    \noindent\makebox[\linewidth][c]{%
+        \begin{tabular}{L{6.9cm}L{6.3cm}L{5.0cm}}
+            \toprule
+            \textbf{Problema} & \textbf{Solución} & \textbf{Propiedad} \\
+            \midrule
+            1. Acordar una clave sin haberse visto, con Bob desconectado y Eve en medio & X3DH, y números de seguridad contra el intermediario & Autenticación mutua y acuerdo asíncrono \\
+            2. Si roban el estado hoy, ¿se puede leer lo de ayer? & Trinquete simétrico: una clave por mensaje, de una sola vía & Secreto hacia adelante \\
+            3. ¿Y si Eve roba el estado y se queda escuchando? & Trinquete de Diffie-Hellman: un par nuevo en cada turno & Seguridad poscompromiso \\
+            \bottomrule
+        \end{tabular}%
+    }
+\end{frame}
+
+% =====================================================================
+% Slide 3: The X3DH flow, with Eve as the server (Daniel)
+% =====================================================================
+\begin{frame}{X3DH paso a paso}
+    \noindent\makebox[\linewidth][c]{%
+        \begin{tikzpicture}[x=1cm, y=1cm]
+            % the three parties and their lifelines
+            \node[parte] (alice) at (2.95, 0) {Alice};
+            \node[eve, minimum width=4.2cm] (eve) at (9.9, 0) {Eve, el servidor};
+            \node[parte] (bob) at (16.85, 0) {Bob};
+            \draw[vida] (alice.south) -- (2.95, -2.75);
+            \draw[vida] (eve.south) -- (9.9, -0.82);
+            \draw[vida] (bob.south) -- (16.85, -0.6);
+
+            % 1: Bob publishes his bundle
+            \node[calculo, text width=5.6cm, anchor=north] (bundle) at (16.85, -0.6) {\paso{1} \textbf{Bob publica su paquete en Eve}\\[1pt]
+                $IK_B$ y su firma de vinculación\\
+                $SPK_B$ y $\mathrm{Sig}(IK_B, SPK_B)$\\
+                $OPK_B^{1}, OPK_B^{2}, \dots$};
+            \node[almacen] (store) at (9.9, -1.25) {};
+            \node[font=\footnotesize, text=accent, anchor=north west] at (10.75, -1.45) {paquetes y colas};
+            \draw[flecha] (bundle.west |- store) -- (store.east);
+
+            % 2 and 3: Alice asks for the bundle and Eve hands it over
+            \draw[flecha] (2.95, -1.0) -- node[above=1pt, font=\footnotesize] {\paso{2} Alice pide el paquete de Bob} (store.west |- 0, -1.0);
+            \draw[flecha] (store.west |- 0, -1.55) -- node[below=1pt, font=\footnotesize] {\paso{3} Eve lo entrega con una sola $OPK_B^{j}$} (2.95, -1.55);
+
+            % what each side computes
+            \node[calculo, text width=5.5cm, anchor=north] (calcA) at (2.95, -2.75) {\textbf{Alice calcula}\\[1pt]
+                comprueba firmas y genera $EK_A$\\
+                $DH_1 = DH(IK_A, SPK_B)$\\
+                $DH_2 = DH(EK_A, IK_B)$\\
+                $DH_3 = DH(EK_A, SPK_B)$\\
+                $DH_4 = DH(EK_A, OPK_B^{j})$};
+            \node[calculo, text width=5.5cm, anchor=north] (calcB) at (16.85, -2.75) {\textbf{Bob calcula y borra $OPK_B^{j}$}\\[1pt]
+                con los papeles cambiados\\
+                $DH_1 = DH(SPK_B, IK_A)$\\
+                $DH_2 = DH(IK_B, EK_A)$\\
+                $DH_3 = DH(SPK_B, EK_A)$\\
+                $DH_4 = DH(OPK_B^{j}, EK_A)$};
+
+            % 4: the initial message goes through Eve, who queues it
+            \draw[vida] (store.south) -- (9.9, -3.55);
+            \draw[flecha] (calcA.east |- 0, -3.55) -- (calcB.west |- 0, -3.55);
+            \node[font=\footnotesize, anchor=south east] at (9.75, -3.52) {\paso{4} mensaje inicial de Alice};
+            \fill[accent] (9.9, -3.55) circle (2.2pt);
+            \node[font=\footnotesize, align=center, anchor=north] at (9.9, -3.7) {$IK_A$, $EK_A$, los identificadores de $SPK_B$ y $OPK_B^{j}$\\y el primer texto cifrado; Eve lo encola si Bob no está};
+
+            % the shared key
+            \node[secreto, anchor=north, text width=5.5cm] (skA) at (2.95, -5.95) {$SK = \mathrm{HKDF}(F \concat DH_1 \concat \cdots \concat DH_4)$};
+            \node[secreto, anchor=north, text width=5.5cm] (skB) at (16.85, -5.95) {$SK = \mathrm{HKDF}(F \concat DH_1 \concat \cdots \concat DH_4)$};
+            \draw[flecha] (calcA.south) -- (skA.north);
+            \draw[flecha] (calcB.south) -- (skB.north);
+
+            % what Eve sees
+            \node[vista, text width=6.6cm, anchor=north] at (9.9, -5.0) {\textbf{Lo que ve Eve:} todas las claves públicas y el texto cifrado, y lo graba todo. Sin ninguna clave privada, no llega a $SK$.};
+        \end{tikzpicture}%
+    }
+\end{frame}
+
+% =====================================================================
+% Slide 4: What each piece of X3DH prevents (Daniel)
+% =====================================================================
+\begin{frame}{Qué impide cada pieza de X3DH}
+    \begin{columns}[T, onlytextwidth]
+        \begin{column}{0.485\textwidth}
+            \begin{block}{Los cuatro Diffie-Hellman}
+                \begin{itemize}
+                    \item $DH_1$ y $DH_2$ mezclan las identidades: solo Alice y Bob llegan a $SK$. Es la \alert{autenticación mutua}, implícita: nadie firma los mensajes.
+                    \item $DH_3$ y $DH_4$ usan claves efímeras: si después roban las identidades, $SK$ sigue a salvo (\alert{secreto hacia adelante}).
+                    \item Sin $OPK_B$, porque se agotaron, quedan tres Diffie-Hellman y el primer mensaje se puede repetir.
+                \end{itemize}
+            \end{block}
+        \end{column}
+        \begin{column}{0.485\textwidth}
+            \begin{block}{La firma y los números de seguridad}
+                \begin{itemize}
+                    \item La firma de $SPK_B$ impide que Eve cambie la preclave por una suya.
+                    \item Pero Eve puede cambiar \alert{el paquete entero}, identidad incluida: todo verifica y Alice cifra para Eve.
+                    \item Lo detectan los \alert{números de seguridad}: $60$ cifras de SHA-512 iterado $5200$ veces sobre las dos identidades, que Alice y Bob comparan en persona.
+                \end{itemize}
+            \end{block}
+        \end{column}
+    \end{columns}
+
+    \vspace{0.6em}
+    \begin{alerta}
+        Cada usuario tiene dos claves de identidad, una X25519 para los Diffie-Hellman y una Ed25519 para firmar, que firma la primera una vez: es una simplificación del protocolo, que en Signal usa una sola clave.
+    \end{alerta}
+\end{frame}
+
+% =====================================================================
+% Slide 5: The symmetric ratchet (Juan)
+% =====================================================================
+\begin{frame}{Trinquete simétrico}
+    \begin{columns}[T, onlytextwidth]
+        \begin{column}{0.56\textwidth}
+            \centering
+            \begin{tikzpicture}[x=1cm, y=1cm]
+                \node[borrada] (c0) at (0, 0) {$CK_0$};
+                \node[borrada] (c1) at (2.4, 0) {$CK_1$};
+                \node[robada] (c2) at (4.8, 0) {$CK_2$};
+                \node[robada] (c3) at (7.2, 0) {$CK_3$};
+                \node[font=\footnotesize, text=accent] at (8.3, 0) {$\cdots$};
+                \foreach \i/\j in {c0/c1, c1/c2, c2/c3} {
+                    \draw[flecha] (\i) -- node[above=1pt, font=\footnotesize] {$\texttt{0x02}$} (\j);
+                }
+                \node[borrada] (m0) at (0, -1.6) {$MK_0$};
+                \node[borrada] (m1) at (2.4, -1.6) {$MK_1$};
+                \node[robada] (m2) at (4.8, -1.6) {$MK_2$};
+                \node[robada] (m3) at (7.2, -1.6) {$MK_3$};
+                \foreach \i/\j in {c0/m0, c1/m1, c2/m2, c3/m3} {
+                    \draw[flecha] (\i) -- node[right=1pt, font=\footnotesize] {$\texttt{0x01}$} (\j);
+                }
+                \node[font=\footnotesize, text=black!50, align=center] at (1.2, -2.45) {ya borradas: Eve no las recupera};
+                \node[font=\footnotesize, text=accent, align=center] at (6.0, -2.45) {Eve las deriva desde $CK_2$};
+                \draw[accent, thick, dashed] (4.05, 0.55) -- (4.05, -2.15);
+                \node[font=\footnotesize\bfseries, text=accent, anchor=south] at (4.05, 0.55) {robo};
+            \end{tikzpicture}
+        \end{column}
+        \begin{column}{0.41\textwidth}
+            \small
+            Cada paso es un HMAC con la clave de cadena:
+            \begin{align*}
+                CK_{i + 1} &= \mathrm{HMAC}_{CK_i}\left(\texttt{0x02}\right),\\
+                MK_i &= \mathrm{HMAC}_{CK_i}\left(\texttt{0x01}\right).
+            \end{align*}
+            Cada $MK_i$ cifra un solo mensaje y se borra. HMAC es de una sola vía: de $CK_{i + 1}$ no se recupera $CK_i$.
+        \end{column}
+    \end{columns}
+
+    \vspace{0.6em}
+    \begin{clave}
+        \textbf{Secreto hacia adelante:} quien roba el estado hoy no lee lo de ayer. La excepción es un mensaje perdido, cuya clave se guarda hasta que llegue (A5 en la demostración).
+    \end{clave}
+    \vspace{0.2em}
+    \begin{alerta}
+        Pero quien roba $CK_2$ sigue la cadena hacia adelante y lee todo lo que venga.
+    \end{alerta}
+\end{frame}
+
+% =====================================================================
+% Slide 6: The Diffie-Hellman ratchet (Juan)
+% =====================================================================
+\begin{frame}{Trinquete de Diffie-Hellman}
+    En cada cambio de turno, quien envía genera un par nuevo, y su pública viaja en el encabezado:
+    \[
+        \left(RK', CK\right) = \mathrm{HKDF}\left(RK, DH\left(\text{privada nueva}, \text{pública del otro}\right)\right).
+    \]
+
+    \vspace{-0.2em}
+    \noindent\makebox[\linewidth][c]{%
+        \begin{tikzpicture}[x=1cm, y=1cm]
+            % root chain after the theft
+            \node[robada, minimum width=1.6cm] (r0) at (0, 0) {$RK_0$};
+            \node[robada, minimum width=1.6cm] (r1) at (6.6, 0) {$RK_1$};
+            \node[eslabon, draw=greenish, fill=greenish!10, minimum width=1.6cm] (r2) at (13.2, 0) {$RK_2$};
+            \node[font=\footnotesize, text=greenish] at (15.0, 0) {$\cdots$};
+            \draw[flecha] (r0) -- node[above=2pt, font=\footnotesize, align=center] {$DH\left(a_3, B_2\right)$: Eve lo calcula\\como $DH\left(b_2, A_3\right)$, con $b_2$ robada} (r1);
+            \draw[flecha] (r1) -- node[above=2pt, font=\footnotesize, align=center] {$DH\left(b_3, A_3\right)$: par nuevo de Bob,\\Eve no tiene $b_3$ ni $a_3$} (r2);
+            % the chain each root key gives
+            \node[caja, draw=accent, fill=accent!6, text width=4.6cm, anchor=north] (k0) at (0, -0.85) {cadena de Bob: B3 y B4\\Eve la tiene en el estado robado};
+            \node[caja, draw=accent, fill=accent!6, text width=4.6cm, anchor=north] (k1) at (6.6, -0.85) {cadena de Alice: A7\\Eve la deriva};
+            \node[caja, draw=greenish, fill=greenish!10, text width=4.6cm, anchor=north] (k2) at (13.2, -0.85) {B5, A8, B6 y lo que sigue\\Eve perdió el hilo};
+            \foreach \r/\k in {r0/k0, r1/k1, r2/k2} {
+                \draw[flecha] (\r) -- (\k);
+            }
+            \node[font=\footnotesize\bfseries, text=accent, anchor=east] at (-1.0, 0) {robo};
+        \end{tikzpicture}%
+    }
+
+    \vspace{0.5em}
+    \begin{clave}
+        \textbf{Seguridad poscompromiso:} Eve solo ve las públicas. En cuanto Bob genera un par que ella no vio, pierde el hilo. Tarda un ida y vuelta: A7 todavía se lee, porque Alice gira con la pública vigente de Bob, cuya privada Eve robó.
+    \end{clave}
+\end{frame}
+
+% =====================================================================
+% Slide 7: What Eve reads after the theft (Juan)
+% =====================================================================
+\begin{frame}{Qué lee Eve después del robo}
+    Eve roba el estado de Bob después de A6 y repite su recepción sobre todo lo grabado. Lo mismo con una clave fija y con solo el trinquete simétrico:
+
+    \vspace{0.5em}
+    \footnotesize
+    \noindent\makebox[\linewidth][c]{%
+        \begin{tabular}{L{3.9cm}L{4.4cm}L{2.5cm}L{3.3cm}L{3.1cm}}
+            \toprule
+            \textbf{Mensajes} & \textbf{Momento} & \textbf{Clave fija} & \textbf{Solo simétrico} & \textbf{Doble trinquete} \\
+            \midrule
+            A1 a A4, A6, B1 y B2 & Antes del robo & \leen & \noleen & \noleen \\
+            A5, perdido por Eve & Antes, con su clave guardada & \lee & \lee & \lee \\
+            B3 y B4 & Cadena vigente de Bob & \leen & \leen & \leen \\
+            A7 & Primera respuesta de Alice & \lee & \lee & \lee \\
+            B5, A8 y B6 & Después del par nuevo de Bob & \leen & \leen & \textbf{\noleen} \\
+            \bottomrule
+        \end{tabular}%
+    }
+
+    \vspace{0.6em}
+    \begin{clave}
+        El trinquete simétrico protege el pasado; el de Diffie-Hellman cura el futuro. Es la tabla que dio el atacante en el ensayo con los tres computadores, y la que el panel dibuja en vivo.
+    \end{clave}
+\end{frame}
+
+% =====================================================================
+% Slide 8: Three computers (Santiago)
+% =====================================================================
+\begin{frame}{Tres computadores}
+    \noindent\makebox[\linewidth][c]{%
+        \begin{tikzpicture}[x=1cm, y=1cm]
+            \node[calculo, text width=4.3cm, anchor=north west] (a) at (0, 0) {\textbf{Computador 1: Alice}\\cliente de consola\\\texttt{state/alice.json}};
+            \node[calculo, text width=4.3cm, anchor=north east] (b) at (19.8, 0) {\textbf{Computador 2: Bob}\\cliente de consola\\\texttt{state/bob.json}};
+            \node[vista, text width=7.2cm, anchor=north] (e) at (9.9, -1.9) {\textbf{Computador 3: Eve, el que se proyecta}\\[1pt]
+                servidor en el puerto $8765$, con \texttt{server\_log.jsonl}\\
+                atacante: estado robado y registro\\
+                panel web en \texttt{127.0.0.1:8080}\\
+                Wireshark en la Wi-Fi};
+            \draw[flecha] (a.south) |- node[pos=0.75, above=1pt, font=\footnotesize] {WebSocket y JSON} ([yshift=4mm]e.west);
+            \draw[flecha] ([xshift=-8mm]b.south) |- node[pos=0.75, above=1pt, font=\footnotesize] {WebSocket y JSON} ([yshift=4mm]e.east);
+            \draw[flechaeve] ([xshift=8mm]b.south) |- node[pos=0.75, below=1pt, font=\footnotesize, text=accent] {el robo: copia en una USB} ([yshift=-6mm]e.east);
+            \node[font=\footnotesize, text=black!60] at (9.9, -0.5) {hotspot de un celular, sin internet};
+        \end{tikzpicture}%
+    }
+
+    \vspace{0.6em}
+    \begin{clave}
+        \textbf{¿Por qué Eve es el servidor?} Es quien ve pasar todos los mensajes, y es el modelo de amenaza: el servidor no es de fiar. Un tercer portátil en la Wi-Fi no vería el tráfico sin un modo de captura especial.
+    \end{clave}
+\end{frame}
+
+% =====================================================================
+% Slide 9: Implementation (Santiago)
+% =====================================================================
+\begin{frame}{Implementación}
+    \begin{columns}[T, onlytextwidth]
+        \begin{column}{0.42\textwidth}
+            \centering
+            \begin{tikzpicture}[x=1cm, y=1cm]
+                \node[caja, text width=7.4cm] (ev) at (0, 0) {\textbf{Evidencia}: \texttt{attacker}, \texttt{mirror},\\\texttt{baselines}, \texttt{dashboard}};
+                \node[caja, text width=7.4cm, below=0.3cm of ev] (red) {\textbf{Red y estado}: \texttt{server}, \texttt{client}, \texttt{protocol}};
+                \node[caja, text width=7.4cm, below=0.3cm of red, draw=greenish, fill=greenish!10] (nucleo) {\textbf{Núcleo, sin red ni disco}: \texttt{primitives}, \texttt{keys},\\\texttt{x3dh}, \texttt{ratchet}, \texttt{envelope}, \texttt{session}, \texttt{fingerprint}};
+                \node[font=\footnotesize, text width=7.4cm, align=center, below=0.25cm of nucleo] {de \texttt{cryptography} solo las primitivas:\\X25519, Ed25519, HKDF, HMAC y AES-GCM};
+            \end{tikzpicture}
+        \end{column}
+        \begin{column}{0.55\textwidth}
+            \small
+            \begin{itemize}
+                \item \textbf{Protocolo}: WebSocket y JSON. Eve escribe lo que ve en \texttt{server\_log.jsonl} y el atacante lo que lee en \texttt{attack\_log.jsonl}; el panel solo dibuja esos dos registros.
+                \item \textbf{Persistencia}: guardar antes de enviar, guardar antes del \texttt{ack} y descartar duplicados por \texttt{msg\_id}, con guardado atómico. Si el estado retrocediera, AES-GCM repetiría clave y nonce.
+                \item \textbf{Mensajes desordenados o perdidos}: $n$ y $pn$ en el encabezado y claves saltadas, con un tope de $1000$ por cadena.
+                \item \textbf{Pruebas}: $638$ con \texttt{pytest}, con los vectores de los RFC y de libsignal, entregas desordenadas, seguridad e integración por red.
+            \end{itemize}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% =====================================================================
+% Slide 10: The script of the demonstration (Santiago)
+% =====================================================================
+\begin{frame}{La demostración}
+    \footnotesize
+    \begin{columns}[T, onlytextwidth]
+        \begin{column}{0.47\textwidth}
+            \begin{tabular}{@{}lL{7.6cm}@{}}
+                \ma{A1} & Hola Bob, te escribo aunque estés desconectado. \\
+                \ma{A2} & Cuando te conectes, avísame. \\
+                \ma{A3} & Tengo noticias del proyecto. \\
+                \mb{B1} & Hola Alice, ya me conecté. \\
+                \mb{B2} & ¿Qué noticias? \\
+                \ma{A4} & La clave del casillero es 4721. \\
+                \ma{A5} & Y la reunión es el jueves a las 3. \textcolor{accent}{Eve lo pierde.} \\
+                \ma{A6} & ¿Te llegó todo? \\
+            \end{tabular}
+
+            \vspace{0.4em}
+            \textcolor{accent}{\textbf{Eve roba el estado de Bob}} con una memoria USB.
+        \end{column}
+        \begin{column}{0.49\textwidth}
+            \begin{tabular}{@{}lL{7.8cm}@{}}
+                \mb{B3} & Me llegó la clave, pero me falta un mensaje. \\
+                \mb{B4} & ¿Me lo repites? \\
+                \ma{A7} & La reunión es el jueves a las 3. \\
+                \mb{B5} & Perfecto, allá nos vemos. \\
+                \ma{A8} & No se lo cuentes a nadie. \\
+                \mb{B6} & Descuida, ya nadie más puede leer esto. \\
+            \end{tabular}
+
+            \vspace{0.4em}
+            \begin{alerta}[fontupper=\footnotesize\raggedright]
+                \textbf{Escena del intermediario:} Eve arranca con \texttt{-{}-evil swap-bundle} y suplanta a Bob. Alice escribe \emph{Hola Bob} y el panel lo muestra en claro; con \texttt{/safety}, Alice y Bob leen cifras distintas.
+            \end{alerta}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% =====================================================================
+% Slide 11: Limits (the three)
+% =====================================================================
+\begin{frame}{Límites}
+    \begin{itemize}
+        \item \textbf{Metadatos}: Eve ve quién escribe a quién, cuándo y cuánto, y cada cambio de turno.
+        \item \textbf{Preclaves de un solo uso}: si se agotan, X3DH sigue con tres Diffie-Hellman y el primer mensaje se puede repetir.
+        \item \textbf{Fuera del protocolo}: un teléfono desbloqueado o un generador aleatorio comprometido.
+        \item \textbf{Un adversario activo con el estado robado} puede suplantar a Bob y quedarse en medio: la seguridad poscompromiso es contra quien solo escucha.
+        \item \textbf{Los números de seguridad} solo protegen si de verdad se comparan.
+    \end{itemize}
+
+    \vfill
+    \footnotesize\textcolor{black!60}{Fuentes: M. Marlinspike y T. Perrin, \emph{The X3DH Key Agreement Protocol} (2016); T. Perrin, M. Marlinspike y R. Schmidt, \emph{The Double Ratchet Algorithm} (2025). Código: \texttt{github.com/sauribee/e2e\_chat}.}
+\end{frame}
+
+\end{document}

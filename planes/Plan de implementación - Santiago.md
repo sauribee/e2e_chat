@@ -716,7 +716,7 @@ Los pasos van en orden, pero sin fechas: puedes hacerlos de seguido, a tu ritmo.
 | Común 5 | Segundo ensayo, con la captura de Wireshark en la red (sección 13) y sus registros en `ensayo/`; ensayo del montaje de un computador; video con el modo de repetición. **Hecho el 15 de diciembre de 2026; el montaje de un computador y el video no hicieron falta** | Común 4 | Respaldo listo |
 | Común 6 | **Congelamiento del núcleo**. **Se dio por terminado el 15 de diciembre de 2026** | Común 5 y Juan 15 | Demostración completa con el panel |
 | Santiago 17 | Panel, fase 2 (paneles 3 y 4); README completo; desde el 15 de diciembre de 2026, revisas el panel entero en lugar de Daniel 13 y Juan 16. **Hecho el 15 de diciembre de 2026** | Santiago 16 | Panel terminado |
-| Santiago 18 | El informe completo, con el documento final, y todas las diapositivas; desde el 15 de diciembre de 2026, en lugar de Daniel 14 y Daniel 15 y Juan 16 y Juan 17 | | |
+| Santiago 18 | El informe completo, con el documento final, y todas las diapositivas; desde el 15 de diciembre de 2026, en lugar de Daniel 14 y Daniel 15 y Juan 16 y Juan 17. **Hecho el 15 de diciembre de 2026**, con el guion del orador | | Informe y diapositivas |
 | Común 7 | Ensayo en el salón si se puede: hotspot, proyector, HDMI. **Se dio por terminado el 15 de diciembre de 2026** | Común 6 | |
 | Común 8 | Dos ensayos cronometrados; en el segundo presentas el problema 1. **Se dio por terminado el 15 de diciembre de 2026** | Santiago 17 y Santiago 18 | |
 | Común 9 | Entrega y presentación; después, `Remove-NetFirewallRule -DisplayName "e2echat"`. **Se dio por terminado el 15 de diciembre de 2026** | Común 8 | |

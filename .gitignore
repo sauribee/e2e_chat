@@ -11,3 +11,13 @@ robado/
 ensayo/
 *.pcapng
 !docs/capturas/*.pcapng
+docs/**/*.aux
+docs/**/*.log
+docs/**/*.out
+docs/**/*.toc
+docs/**/*.nav
+docs/**/*.snm
+docs/**/*.vrb
+docs/**/*.fls
+docs/**/*.fdb_latexmk
+docs/**/*.synctex.gz
