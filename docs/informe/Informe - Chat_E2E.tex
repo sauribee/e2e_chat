@@ -4,7 +4,7 @@
 %  the Double Ratchet and Eve as the relay server and the adversary.
 %
 %  Same format as the technical report of the Rayleigh quotient project of
-%  Analisis numerico, cut down to five pages.
+%  Analisis numerico, cut down to three pages.
 %
 %  Every number comes from its source: the test count from pytest, the theft
 %  table from ensayo/attack_log.jsonl of the second rehearsal (15 December
@@ -40,7 +40,7 @@
 \usepackage[varqu,scaled=0.92]{zi4}
 \usepackage{microtype}
 \DisableLigatures[-]{family=tt*}
-\linespread{1.02}
+\linespread{1.0}
 
 % -- Page geometry --------------------------------------------
 \usepackage[letterpaper,top=0.9in,bottom=0.9in,left=1in,right=1in]{geometry}
@@ -55,7 +55,6 @@
 \definecolor{softgray}{RGB}{244,246,249}
 \definecolor{accent}{RGB}{191,73,38}
 \definecolor{greenish}{RGB}{34,120,102}
-\usepackage[most]{tcolorbox}
 \usepackage{booktabs}
 \usepackage{array}
 \usepackage[font=small]{caption}
@@ -69,6 +68,9 @@
 \renewcommand{\floatpagefraction}{0.75}
 \setcounter{topnumber}{3}
 \setcounter{totalnumber}{4}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+\captionsetup{skip=4pt}
 
 % -- Section titles -------------------------------------------
 \usepackage{titlesec}
@@ -99,10 +101,6 @@
 \theoremstyle{plain}
 \newtheorem{proposicion}{Proposición}
 \renewcommand{\qedsymbol}{$\blacksquare$}
-
-% -- Boxes ----------------------------------------------------
-\newtcolorbox{clave}[1][]{colback=acento!4,colframe=acento!55!black,
-  boxrule=0.6pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt,#1}
 
 % -- Notation -------------------------------------------------
 % concatenation, with the spacing of a binary operator
@@ -145,47 +143,38 @@
 
 % -- Title block ----------------------------------------------
 \begin{center}
-    {\footnotesize\bfseries\color{acento2} INFORME TÉCNICO \textperiodcentered\ PROYECTO FINAL}\\[0.4em]
-    {\LARGE\bfseries Chat cifrado de extremo a extremo tipo Signal}\\[0.5em]
-    {\large X3DH, doble trinquete y un servidor adversario}\\[1.0em]
-    {\normalsize Juan Miguel Páez Tatis \quad\textbullet\quad Daniel Restrepo Diaz \quad\textbullet\quad Santiago Uribe Echavarria}\\[0.5em]
-    {\footnotesize Criptografía y seguridad \quad\textbullet\quad Facultad de Ciencias, Universidad Nacional de Colombia, Sede Medellín \\ 16 de diciembre de 2026}\\[0.6em]
+    {\footnotesize\bfseries\color{acento2} INFORME TÉCNICO \textperiodcentered\ PROYECTO FINAL}\\[0.3em]
+    {\LARGE\bfseries Chat cifrado de extremo a extremo tipo Signal}\\[0.3em]
+    {\large X3DH, doble trinquete y un servidor adversario}\\[0.5em]
+    {\normalsize Juan Miguel Páez Tatis \quad\textbullet\quad Daniel Restrepo Diaz \quad\textbullet\quad Santiago Uribe Echavarria}\\[0.3em]
+    {\footnotesize Criptografía y seguridad \quad\textbullet\quad Facultad de Ciencias, Universidad Nacional de Colombia, Sede Medellín \\ 16 de diciembre de 2026}\\[0.3em]
 \end{center}
 \hrule height 0.6pt
-\vspace{0.8em}
+\vspace{0.5em}
 
 % -- Abstract -------------------------------------------------
 \begin{abstract}
 \noindent
-Se implementó en Python, desde las primitivas, un chat cifrado de extremo a extremo con el protocolo de Signal: X3DH para acordar la clave inicial aunque el destinatario esté desconectado, números de seguridad para detectar a un intermediario y el doble trinquete para cifrar cada mensaje con una clave nueva. El servidor, Eve, es también el adversario: graba todo el tráfico, puede suplantar a Bob y roba su estado. Con el estado robado, Eve no lee los mensajes anteriores, salvo uno perdido cuya clave seguía guardada, y deja de leer los siguientes en cuanto Bob genera un par nuevo. Son el secreto hacia adelante y la seguridad poscompromiso, medidos en un ensayo con tres computadores y comparados con una clave fija y con solo el trinquete simétrico; $638$ pruebas automáticas respaldan la implementación.
+Se implementó en Python un chat cifrado de extremo a extremo con el protocolo de Signal: X3DH para acordar la clave con el destinatario desconectado, números de seguridad contra el intermediario y el doble trinquete para cifrar cada mensaje con una clave nueva. El servidor, Eve, es también el adversario y roba el estado de Bob. Con el estado robado, Eve no lee los mensajes anteriores, salvo uno perdido, y deja de leer los siguientes un ida y vuelta después; $638$ pruebas respaldan la implementación.
 \end{abstract}
 
-\vspace{0.2em}
-\noindent\textbf{Palabras clave:}\; cifrado de extremo a extremo, X3DH, doble trinquete, secreto hacia adelante, seguridad poscompromiso, números de seguridad, Diffie-Hellman, AES-GCM.
-\vspace{0.6em}
+\vspace{0.1em}
+\noindent\textbf{Palabras clave:}\; cifrado de extremo a extremo, X3DH, doble trinquete, secreto hacia adelante.
+\vspace{0.4em}
 \hrule height 0.4pt
+\suppressfloats[t]
 
 % ============================================================
 \section{Introducción y modelo de amenaza}
 \label{sec:introduccion}
 
-Alice y Bob se escriben a través de un servidor que no controlan, como cartas que pasan por un cartero. El cifrado de extremo a extremo pide que el servidor entregue los mensajes sin poder leer ninguno, y cifrar con una clave fija no alcanza, porque aparecen tres problemas: acordar una clave sin haberse visto, con Bob desconectado y el servidor en medio; que el robo del estado de un dispositivo no exponga los mensajes pasados; y que el ladrón que se queda escuchando pierda el hilo. Signal los resuelve con X3DH~\cite{x3dh} y el doble trinquete~\cite{dr}. Este proyecto los implementa: une las variantes A (X3DH) y B (trinquete simétrico) del proyecto 17 del curso y les añade el trinquete de Diffie-Hellman.
+Alice y Bob se escriben a través de un servidor que no controlan. Cifrar con una clave fija no basta: hay que acordar la clave sin haberse visto y con Bob desconectado, que el robo del estado de un dispositivo no exponga el pasado y que el ladrón que se queda escuchando pierda el hilo. Signal lo resuelve con X3DH~\cite{x3dh} y el doble trinquete~\cite{dr}, que este proyecto implementa (variantes A y B del proyecto 17 del curso).
 
-\textbf{Modelo de amenaza.} Eve es el servidor de retransmisión. Guarda los paquetes de claves públicas y las colas de mensajes, ve y graba todo lo que pasa por ella (quién, cuándo, cuánto y cada byte cifrado) y puede actuar: perder o desordenar mensajes y entregar un paquete falso para suplantar a Bob. Además, en un instante roba el archivo de estado completo de Bob, con todas sus claves privadas, y después solo escucha. Quedan fuera un dispositivo desbloqueado en manos del adversario, un generador aleatorio comprometido y los ataques a las primitivas, que se toman de la biblioteca \texttt{cryptography}: X25519~\cite{rfc7748}, Ed25519~\cite{rfc8032}, HKDF~\cite{rfc5869}, HMAC-SHA-256~\cite{rfc4231} y AES-GCM.
+\textbf{Modelo de amenaza.} Eve es el servidor: guarda los paquetes de claves y las colas, graba todo el tráfico, puede perder o desordenar mensajes y entregar un paquete falso, y en un instante roba el estado completo de Bob para después solo escuchar. Quedan fuera un dispositivo desbloqueado, un generador aleatorio comprometido y las primitivas, que vienen de \texttt{cryptography}: X25519~\cite{rfc7748}, Ed25519~\cite{rfc8032}, HKDF~\cite{rfc5869}, HMAC-SHA-256~\cite{rfc4231} y AES-GCM.
 
 % ============================================================
 \section{X3DH y números de seguridad}
 \label{sec:x3dh}
-
-Cada usuario tiene una identidad de larga duración, una preclave firmada $SPK$ y una reserva de preclaves de un solo uso $OPK$, y publica sus partes públicas en Eve. Con una simplificación respecto de Signal (desviación D1), cada identidad son dos claves: $IK^{dh}$, de X25519, para los Diffie-Hellman, e $IK^{sig}$, de Ed25519, para firmar; $IK^{sig}$ firma una vez $\mathrm{Encode}\left(IK^{dh}\right)$, para que Eve no pueda emparejarla con una clave ajena. $\mathrm{Encode}$ antepone a cada clave pública el byte \texttt{0x05}, como libsignal (desviación D4). En lo que sigue, $IK$ es $IK^{dh}$.
-
-La \cref{fig:x3dh} sigue el protocolo. Alice pide el paquete de Bob, comprueba las firmas, genera una clave efímera $EK_A$ y calcula
-\begin{gather*}
-    DH_1 = DH\left(IK_A, SPK_B\right), \qquad DH_2 = DH\left(EK_A, IK_B\right),\\
-    DH_3 = DH\left(EK_A, SPK_B\right), \qquad DH_4 = DH\left(EK_A, OPK_B\right),\\
-    SK = \mathrm{HKDF}\left(\mathrm{salt} = 0^{32},\ \mathrm{ikm} = F \concat DH_1 \concat DH_2 \concat DH_3 \concat DH_4,\ \mathrm{info} = \texttt{E2EChat\_X3DH},\ L = 32\right),
-\end{gather*}
-con $F$ los $32$ bytes \texttt{0xFF} de la especificación. Bob repite las cuentas con sus privadas cuando se conecta, y borra la $OPK_B$ usada solo si el primer mensaje descifra. $DH_1$ y $DH_2$ dan la autenticación mutua: solo quien tiene las privadas de identidad llega a $SK$, sin firmar ningún mensaje, lo que además conserva la negabilidad~\cite[sección 4.4]{x3dh}. $DH_3$ y $DH_4$, con claves efímeras, dan el secreto hacia adelante de $SK$~\cite[sección 3.3]{x3dh}. La firma de $SPK_B$ impide que Eve la sustituya por una preclave suya. Si las $OPK$ se agotan, X3DH sigue con tres Diffie-Hellman y el primer mensaje se puede repetir~\cite[sección 4.2]{x3dh}.
 
 \begin{figure}[t]
     \centering
@@ -236,31 +225,23 @@ con $F$ los $32$ bytes \texttt{0xFF} de la especificación. Bob repite las cuent
         % what Eve sees
         \node[vista, text width=5.8cm, anchor=north] at (8.2, -4.75) {\textbf{Lo que ve Eve:} todas las claves públicas y el texto cifrado, y lo graba todo. Sin ninguna clave privada, no llega a $SK$.};
     \end{tikzpicture}
-    \caption{X3DH con Eve como servidor. Los números dan el orden de los pasos; $IK$ es la clave de identidad de Diffie-Hellman.}
+    \caption{X3DH con Eve como servidor; los números dan el orden de los pasos.}
     \label{fig:x3dh}
 \end{figure}
 
-\textbf{El intermediario.} Alice recibe la identidad de Bob a través de Eve. Si Eve entrega un paquete entero suyo, con su identidad y sus firmas, todo verifica y Alice cifra para Eve: ningún paso del protocolo lo detecta. Lo detectan los números de seguridad, que Alice y Bob comparan en persona: para cada parte, SHA-512 iterado $5200$ veces sobre su identidad y su nombre da $30$ cifras, y el número son las $60$ cifras de los dos, la menor primero, como en libsignal~\cite{libsignal}. Las $5200$ vueltas encarecen la búsqueda de una identidad falsa con las mismas cifras.
+Cada usuario publica en Eve su identidad, una preclave firmada $SPK$ y preclaves de un solo uso $OPK$. La identidad son dos claves (desviación D1): $IK$, de X25519, para los Diffie-Hellman, y una de Ed25519 que firma $\mathrm{Encode}\left(IK\right)$, donde $\mathrm{Encode}$ antepone el byte \texttt{0x05}, como libsignal (D4). Alice pide el paquete de Bob, comprueba las firmas, genera $EK_A$, calcula los cuatro Diffie-Hellman de la \cref{fig:x3dh} y
+\[
+    SK = \mathrm{HKDF}\left(\mathrm{salt} = 0^{32},\ F \concat DH_1 \concat DH_2 \concat DH_3 \concat DH_4,\ \mathrm{info} = \texttt{E2EChat\_X3DH}\right),
+\]
+con $F$ los $32$ bytes \texttt{0xFF}. Bob repite las cuentas y borra $OPK_B$ solo si el primer mensaje descifra. $DH_1$ y $DH_2$ dan la autenticación mutua sin firmar ningún mensaje, lo que conserva la negabilidad, y $DH_3$ y $DH_4$ el secreto hacia adelante~\cite[secciones 3.3 y 4.4]{x3dh}. La firma impide que Eve cambie $SPK_B$; sin $OPK$, el primer mensaje se puede repetir~\cite[sección 4.2]{x3dh}.
+
+\textbf{El intermediario.} Si Eve entrega un paquete entero suyo, todo verifica y Alice cifra para Eve. Lo detectan los números de seguridad, que Alice y Bob comparan en persona: $30$ cifras por parte, de SHA-512 iterado $5200$ veces sobre su identidad y su nombre, $60$ en total, como en libsignal~\cite{libsignal}.
 
 % ============================================================
 \section{Doble trinquete y sobre del mensaje}
 \label{sec:trinquete}
 
-De $SK$ arranca el doble trinquete~\cite{dr}: cada parte lleva una clave raíz $RK$, una cadena de envío y una de recepción. El \emph{trinquete simétrico} avanza cada cadena con HMAC-SHA-256, $CK_{i + 1} = \mathrm{HMAC}_{CK_i}\left(\texttt{0x02}\right)$ y $MK_i = \mathrm{HMAC}_{CK_i}\left(\texttt{0x01}\right)$, y cada clave de mensaje $MK_i$ cifra un solo mensaje y se borra. En el \emph{trinquete de Diffie-Hellman}, quien envía genera un par X25519 nuevo en cada cambio de turno y su pública viaja en el encabezado; los dos mezclan el Diffie-Hellman nuevo en la cadena raíz, $\left(RK', CK\right) = \mathrm{HKDF}\left(RK, DH\right)$, con \texttt{E2EChat\_Ratchet} como \emph{info}. La \cref{fig:cadenas} muestra las dos cadenas con el robo de la demostración.
-
-\begin{proposicion}[Secreto hacia adelante]
-Si el adversario obtiene en el instante $t$ el estado completo de una parte, las claves de los mensajes que ya se habían borrado antes de $t$ son indistinguibles del azar para él.
-\end{proposicion}
-\begin{proof}[Idea de la prueba]
-Si HMAC es una función pseudoaleatoria, conocer $CK_{i + 1}$ no da información sobre $CK_i$ ni sobre $MK_i$, y un argumento híbrido acota la ventaja de retroceder $j$ eslabones por $j$ veces la ventaja contra HMAC~\cite{aumasson}. Las claves guardadas de mensajes saltados son la excepción.
-\end{proof}
-
-\begin{proposicion}[Seguridad poscompromiso]
-Si el adversario obtiene el estado de una parte y después solo escucha, las claves derivadas después del primer paso de Diffie-Hellman en que la víctima use un par generado tras el robo son indistinguibles del azar para él.
-\end{proposicion}
-\begin{proof}[Idea de la prueba]
-La nueva clave raíz sale de HKDF sobre un Diffie-Hellman entre la privada nueva de la víctima y una privada del otro, ninguna de las cuales tuvo el adversario, que solo vio las públicas; con una KDF ideal, distinguirla del azar exige resolver el problema computacional de Diffie-Hellman. Es la resiembra con entropía nueva que define la seguridad poscompromiso~\cite{ccg16}.
-\end{proof}
+Cada parte lleva una clave raíz $RK$ y dos cadenas, de envío y de recepción (\cref{fig:cadenas}). El \emph{trinquete simétrico} avanza cada cadena con $CK_{i + 1} = \mathrm{HMAC}_{CK_i}\left(\texttt{0x02}\right)$ y deriva $MK_i = \mathrm{HMAC}_{CK_i}\left(\texttt{0x01}\right)$, que cifra un solo mensaje y se borra. En el \emph{de Diffie-Hellman}, quien envía genera un par nuevo en cada cambio de turno, su pública viaja en el encabezado y los dos hacen $\left(RK', CK\right) = \mathrm{HKDF}\left(RK, DH\right)$.
 
 \begin{figure}[t]
     \centering
@@ -300,31 +281,33 @@ La nueva clave raíz sale de HKDF sobre un Diffie-Hellman entre la privada nueva
         }
         \node[font=\footnotesize\bfseries] at (11.25, -2.5) {(b)};
     \end{tikzpicture}
-    \caption{(a) Trinquete simétrico: desde $CK_2$, Eve deriva las claves siguientes pero no las ya borradas. (b) Trinquete de Diffie-Hellman tras el robo, con los pares $\left(a_i, A_i\right)$ de Alice y $\left(b_i, B_i\right)$ de Bob: Eve sigue leyendo hasta que Bob usa un par que ella no vio.}
+    \caption{(a) Trinquete simétrico: desde $CK_2$, Eve deriva las claves siguientes, no las borradas. (b) Trinquete de Diffie-Hellman tras el robo: Eve lee hasta que Bob usa un par que no vio.}
     \label{fig:cadenas}
 \end{figure}
 
-\textbf{Mensajes desordenados o perdidos.} El encabezado, de $40$ bytes, lleva la pública de trinquete del emisor, el número $pn$ de mensajes de su cadena anterior y el número $n$ del mensaje en la actual. Si llega un $n$ mayor que el esperado, el receptor guarda las claves de los que faltan (claves saltadas) y las usa cuando lleguen, y todo descifrado se hace sobre una copia del estado que solo se adopta si tiene éxito. Tiene un precio: cada clave guardada es una excepción al secreto hacia adelante mientras siga guardada (A5 en la \cref{tab:robo}), y hacen falta topes contra un remitente que pida saltar millones de claves: $1000$ por cadena y $2000$ por sesión, que además se borran cinco pasos de Diffie-Hellman después.
+\begin{proposicion}[Secreto hacia adelante]
+Quien roba en el instante $t$ el estado de una parte no distingue del azar las claves de mensaje borradas antes de $t$.
+\end{proposicion}
+\begin{proposicion}[Seguridad poscompromiso]
+Si tras el robo el adversario solo escucha, no distingue del azar las claves derivadas desde que la víctima usa un par generado después del robo.
+\end{proposicion}
+\begin{proof}[Ideas de las pruebas]
+Si HMAC es pseudoaleatoria, $CK_{i + 1}$ no revela $CK_i$ ni $MK_i$, y un argumento híbrido suma una ventaja contra HMAC por eslabón~\cite{aumasson}; las claves saltadas guardadas son la excepción. En la segunda, el primer paso con ese par mezcla un Diffie-Hellman entre la privada nueva de la víctima y una del otro, que el adversario nunca tuvo: con una KDF ideal, distinguir la nueva $RK$ exige resolver el problema computacional de Diffie-Hellman~\cite{ccg16}.
+\end{proof}
 
-\textbf{El sobre del mensaje.} De $MK$ salen con HKDF $32$ bytes de clave de AES-256 y $12$ de nonce (desviación D3, una de las opciones de la especificación), y el mensaje se cifra con AES-GCM con las dos identidades de X3DH y el encabezado como datos asociados: el encabezado viaja en claro, pero Eve no lo puede cambiar. La especificación recomienda esquemas que toleran reusar una clave, y AES-GCM no lo tolera: con la misma clave y el mismo nonce filtra el o exclusivo de los textos y permite falsificar~\cite{aumasson}. Aquí es correcto porque cada $MK$ se usa una sola vez, siempre que el estado no retroceda (desviación D2); de ahí la regla R1 de la \cref{sec:arquitectura}.
+\textbf{Mensajes desordenados y sobre.} El encabezado, de $40$ bytes, lleva la pública de trinquete y los contadores $pn$ y $n$. Si falta un mensaje, el receptor guarda su clave (clave saltada), con topes de $1000$ por cadena y $2000$ por sesión, y descifra siempre sobre una copia del estado que solo adopta si tiene éxito; cada clave guardada es una excepción al secreto hacia adelante (A5 en la \cref{tab:robo}). De $MK$ salen con HKDF la clave de AES-256 y el nonce de $12$ bytes (D3), y AES-GCM autentica como datos asociados las dos identidades y el encabezado. AES-GCM no tolera repetir clave y nonce~\cite{aumasson}; aquí es correcto porque cada $MK$ se usa una sola vez, siempre que el estado no retroceda (D2).
 
 % ============================================================
 \section{Arquitectura e implementación}
 \label{sec:arquitectura}
 
-La demostración usa tres computadores en el hotspot de un celular: Alice y Bob, con un cliente de consola cada uno, y Eve, el que se proyecta, con el servidor, el atacante, un panel web y Wireshark. Eve es el servidor porque es quien ve pasar todo, que es el modelo de amenaza; un tercer portátil en la Wi-Fi no vería el tráfico de los otros dos sin un modo de captura especial. El robo es copiar el archivo de estado de Bob en una memoria USB.
+La demostración usa tres computadores en el hotspot de un celular: Alice y Bob, con un cliente de consola cada uno, y Eve, con el servidor, el atacante, un panel web y Wireshark. El robo es copiar el estado de Bob en una memoria USB. Clientes y servidor hablan por WebSocket y JSON, y el núcleo criptográfico no sabe de red ni de disco~\cite{repo}.
 
-El código~\cite{repo} tiene tres capas, y cada una importa solo las de abajo: un núcleo criptográfico sin red ni disco (\texttt{primitives}, \texttt{keys}, \texttt{x3dh}, \texttt{ratchet}, \texttt{envelope}, \texttt{session} y \texttt{fingerprint}), la red y el estado (\texttt{protocol}, \texttt{server} y \texttt{client}) y la evidencia (\texttt{attacker}, \texttt{mirror}, \texttt{baselines} y \texttt{dashboard}). Clientes y servidor hablan por WebSocket con mensajes JSON, y Eve escribe cada evento que ve en un registro, \texttt{server\_log.jsonl}.
-
-\textbf{Persistencia.} El estado de cada cliente es un archivo JSON que se escribe de forma atómica, a un temporal que después reemplaza al viejo, de modo que una copia hecha en cualquier momento es coherente. Tres reglas lo protegen: R1, guardar antes de enviar, porque un cliente que cayera tras enviar y antes de guardar repetiría clave y nonce; R2, descifrar, guardar y solo entonces confirmar la entrega, porque Eve reentrega lo no confirmado; y R3, descartar por número de mensaje lo ya procesado. Además, cada cliente archiva hasta cinco sesiones por contacto y anota los mensajes que envió (\cref{sec:discusion}).
-
-\textbf{Eve, el atacante y el panel.} Eve entrega una $OPK$ por paquete y la borra, encola los mensajes para quien está desconectado y tiene tres opciones de demostración: \texttt{--drop} pierde un mensaje después de registrarlo, \texttt{--shuffle} desordena las entregas y \texttt{--evil swap-bundle} suplanta a la víctima. El atacante es pasivo: con el estado robado, repite la recepción de Bob sobre todo lo grabado, en los dos sentidos, y anota por cada mensaje si lo leyó y por qué; la comparación hace lo mismo con una clave fija y con solo el trinquete simétrico. El panel web, en \texttt{127.0.0.1}, dibuja en vivo esos registros y nada más: nunca recibe nada de los computadores de Alice o de Bob, y el guion que muestra al lado va rotulado como algo que Eve no conoce.
+El estado de cada cliente se guarda de forma atómica y con tres reglas: R1, guardar antes de enviar, para no repetir clave y nonce; R2, descifrar y guardar antes de confirmar la entrega; y R3, descartar duplicados. Eve tiene tres opciones de demostración: \texttt{--drop} pierde un mensaje, \texttt{--shuffle} desordena las entregas y \texttt{--evil swap-bundle} suplanta a la víctima. El atacante, pasivo, repite la recepción de Bob con el estado robado sobre todo lo que Eve grabó, y la comparación hace lo mismo con una clave fija y con solo el trinquete simétrico.
 
 % ============================================================
 \section{Evaluación}
 \label{sec:evaluacion}
-
-Las $638$ pruebas, con \texttt{pytest}, cubren los vectores de los RFC 7748, 8032, 5869 y 4231 y el de los números de seguridad de libsignal; X3DH con y sin $OPK$ y con firmas falsas; el trinquete, con $303$ pruebas de entregas permutadas y con pérdidas; la seguridad (secreto hacia adelante, seguridad poscompromiso, alteración, repetición e intermediario); el servidor, los clientes, el atacante y el panel; y la integración, con el guion entero por la red y el atacante sobre el registro. Pasan enteras en los tres computadores.
 
 \begin{table}[t]
     \centering
@@ -341,33 +324,27 @@ Las $638$ pruebas, con \texttt{pytest}, cubren los vectores de los RFC 7748, 803
         B5, A8 y B6 & par nuevo de Bob & legibles & legibles & \textbf{ilegibles} & \texttt{new\_ratchet\_key} \\
         \bottomrule
     \end{tabular}
-    \caption{Lo que leyó el atacante con el estado de Bob robado después de A6, en el ensayo del 15 de diciembre de 2026, y lo que leería con una clave fija y con solo el trinquete simétrico. El motivo es el que da el atacante para el doble trinquete.}
+    \caption{Lo que leyó el atacante con el estado robado de Bob (ensayo del 15 de diciembre de 2026).}
     \label{tab:robo}
 \end{table}
 
-El 15 de diciembre de 2026 se ensayó la demostración completa en los tres computadores, con Eve perdiendo A5 y el robo después de A6. La \cref{tab:robo} da lo que leyó el atacante, que coincide fila por fila con lo esperado. Lo anterior al robo queda ilegible, salvo A5, cuya clave seguía guardada como saltada; B3 y B4 se leen con la cadena de envío vigente de Bob, y A7 también, porque Alice gira con la pública vigente de Bob, cuya privada Eve robó; desde B5, el primer mensaje con un par nuevo de Bob, nada. La comparación lo resume: el trinquete simétrico protege el pasado y el de Diffie-Hellman cura el futuro, con un ida y vuelta de retraso. La captura de Wireshark del ensayo, de unos $36$ minutos, tiene $1358$ tramas, $677$ de ellas WebSocket entre los tres computadores, y ningún texto de la conversación en claro. En la escena del intermediario, ensayada el mismo día, Eve entregó a Alice un paquete falso y leyó en claro su mensaje a Bob; que entonces los números de seguridad de los dos no coinciden lo comprueban las pruebas.
+Las $638$ pruebas de \texttt{pytest}, que pasan en los tres computadores, cubren los vectores de los RFC y de libsignal, X3DH con y sin $OPK$, $303$ entregas permutadas o con pérdidas, la seguridad y la integración por red. En el ensayo del 15 de diciembre de 2026, con Eve perdiendo A5 y el robo después de A6, el atacante leyó exactamente lo esperado (\cref{tab:robo}): el pasado queda ilegible salvo A5; B3, B4 y A7 se leen porque dependen del estado robado; desde B5, el primer mensaje con un par nuevo de Bob, nada. La captura de Wireshark, de $1358$ tramas, no tiene ningún texto en claro. En la escena del intermediario, Eve leyó el mensaje de Alice; las pruebas comprueban que los números de seguridad difieren.
 
 % ============================================================
 \section{Discusión y conclusiones}
 \label{sec:discusion}
 
-\textbf{Lo que el protocolo no protege.} Eve no lee el texto, pero ve los metadatos: quién escribe a quién, cuándo y con qué tamaño, las direcciones IP, las identidades y las claves efímeras, y cada clave de trinquete nueva, es decir, cada cambio de turno, con $pn$ y $n$. Un adversario que pide paquetes sin parar agota las $OPK$ de Bob, y X3DH sigue con tres Diffie-Hellman. Tampoco protege un teléfono desbloqueado, un generador comprometido, unos números de seguridad que nadie compara ni un adversario activo con el estado robado, que puede suplantar a Bob y quedarse en medio~\cite[sección 8.2]{dr}.
+Eve no lee el texto, pero ve los metadatos: quién escribe a quién, cuándo, cuánto y cada cambio de turno. Además puede agotar las $OPK$ de Bob, y un adversario activo con el estado robado puede quedarse en medio~\cite[sección 8.2]{dr}. Y en Python borrar una clave solo suelta la referencia y sobrescribe el archivo (D5)~\cite[sección 8.1]{dr}.
 
-\textbf{Desviaciones respecto de Signal.} D1, dos claves de identidad, y D4, el byte \texttt{0x05} (\cref{sec:x3dh}); D2, AES-GCM, y D3, el nonce derivado de $MK$ (\cref{sec:trinquete}); y D5, el borrado: en Python los \texttt{bytes} son inmutables y el recolector decide cuándo libera la memoria, así que borrar una clave es soltar la referencia y sobrescribir el archivo, cuando el secreto hacia adelante supone que las claves viejas desaparecen de verdad~\cite[sección 8.1]{dr}.
-
-\textbf{Dos casos que cambiaron el cliente.} Si Alice y Bob se escriben por primera vez a la vez, cada uno crea la sesión que trae el mensaje del otro, y reemplazar la propia rompía la conversación en los dos sentidos. Ahora la sesión vieja se archiva, el mensaje siguiente la reactiva y los dos convergen en cuanto un mensaje se contesta sin cruzarse, como en Sesame~\cite{sesame}. Y el momento del robo sale del mayor número de mensaje procesado o enviado, no solo del recibido, para que un mensaje que la víctima envió antes del robo no se cuente después.
-
-\textbf{Conclusiones.} El sistema resuelve los tres problemas de la introducción: X3DH acuerda la clave con Bob desconectado y los números de seguridad delatan al intermediario; el trinquete simétrico deja ilegible el pasado ante el robo del estado, con un precio medible en cada mensaje perdido; y el de Diffie-Hellman le quita el futuro a Eve un ida y vuelta después. Lo que queda abierto es lo que el protocolo no promete: los metadatos y un adversario activo después del robo.
+\textbf{Conclusiones.} X3DH acuerda la clave con Bob desconectado, los números de seguridad delatan al intermediario, el trinquete simétrico protege el pasado y el de Diffie-Hellman cura el futuro.
 
 % -- References -----------------------------------------------
 \begingroup
-\small
-\setlength{\itemsep}{0pt}
+\footnotesize
 \begin{thebibliography}{99}
-\setlength{\itemsep}{1pt}
-\bibitem{x3dh} M. Marlinspike y T. Perrin. \emph{The X3DH Key Agreement Protocol}, revisión 1, 2016. \url{https://signal.org/docs/specifications/x3dh/}
-\bibitem{dr} T. Perrin, M. Marlinspike y R. Schmidt. \emph{The Double Ratchet Algorithm}, revisión 4, 2025. \url{https://signal.org/docs/specifications/doubleratchet/}
-\bibitem{sesame} M. Marlinspike y T. Perrin. \emph{The Sesame Algorithm: Session Management for Asynchronous Message Encryption}, revisión 2, 2017. \url{https://signal.org/docs/specifications/sesame/}
+\setlength{\itemsep}{0pt}
+\bibitem{x3dh} M. Marlinspike y T. Perrin. \emph{The X3DH Key Agreement Protocol}, revisión 1, 2016.
+\bibitem{dr} T. Perrin, M. Marlinspike y R. Schmidt. \emph{The Double Ratchet Algorithm}, revisión 4, 2025.
 \bibitem{libsignal} Signal. \emph{libsignal}, \texttt{rust/protocol/src/fingerprint.rs}. \url{https://github.com/signalapp/libsignal}
 \bibitem{rfc7748} A. Langley, M. Hamburg y S. Turner. \emph{Elliptic Curves for Security}. RFC 7748, 2016.
 \bibitem{rfc8032} S. Josefsson e I. Liusvaara. \emph{Edwards-Curve Digital Signature Algorithm (EdDSA)}. RFC 8032, 2017.
@@ -375,7 +352,7 @@ El 15 de diciembre de 2026 se ensayó la demostración completa en los tres comp
 \bibitem{rfc4231} M. Nystrom. \emph{Identifiers and Test Vectors for HMAC-SHA-224, HMAC-SHA-256, HMAC-SHA-384, and HMAC-SHA-512}. RFC 4231, 2005.
 \bibitem{ccg16} K. Cohn-Gordon, C. Cremers y L. Garratt. On Post-Compromise Security. En \emph{IEEE 29th Computer Security Foundations Symposium}, 2016.
 \bibitem{aumasson} J.-P. Aumasson. \emph{Serious Cryptography}. No Starch Press, 2018.
-\bibitem{repo} J. M. Páez Tatis, D. Restrepo Diaz y S. Uribe Echavarria. \emph{e2e\_chat}, repositorio del proyecto. \url{https://github.com/sauribee/e2e_chat}
+\bibitem{repo} J. M. Páez Tatis, D. Restrepo Diaz y S. Uribe Echavarria. \emph{e2e\_chat}. \url{https://github.com/sauribee/e2e_chat}
 \end{thebibliography}
 \endgroup
 
