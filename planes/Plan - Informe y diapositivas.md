@@ -16,7 +16,7 @@ Lo que debe cubrir cada parte viene del maestro (secciones 10.1 a 10.4), de la s
 
 ## El informe
 
-Con el estilo del informe del proyecto del cociente de Rayleigh de Análisis numérico: `article` a 11 pt en carta, títulos en azul, encabezado con `fancyhdr`, título centrado con resumen y palabras clave, cajas `clave` y `alerta`, `booktabs`, `\cref` en español, `amsthm` y `thebibliography`. **Cinco páginas como máximo, referencias incluidas**: las demostraciones pasan a ideas de la prueba.
+Con el estilo del informe del proyecto del cociente de Rayleigh de Análisis numérico: `article` a 11 pt en carta, títulos en azul, encabezado con `fancyhdr`, título centrado con resumen y palabras clave, cajas `clave` y `alerta`, `booktabs`, `\cref` en español, `amsthm` y `thebibliography`. **Cinco páginas como máximo, referencias incluidas**: las demostraciones pasan a ideas de la prueba. Después, a pedido de Santiago, **tres páginas como máximo** (ver el cierre).
 
 | Sección | Contenido |
 |---|---|
@@ -66,3 +66,5 @@ Con el estilo de los decks de los retos de Criptografía: Metropolis con Palatin
 - Al cerrar: la sección 4.7 del maestro con `docs/presentacion/`, la 9.6 y la fila de Santiago 18 de los planes; se quita el `.gitkeep` de `docs/informe/`.
 
 **Cerrado el 15 de diciembre de 2026.** Las dos compilaciones dan cero errores y cero cajas desbordadas o vacías; el informe tiene cinco páginas justas y las diapositivas once. El censo no encontró rayas, comillas, «sólo» ni «llave», ni el nombre del docente, y cada cifra coincide con su fuente: $638$ pruebas y $303$ de entregas en `pytest`, los parámetros en el código, los catorce textos en `demo/guion.json`, los motivos del atacante en `ensayo/attack_log.jsonl` y la escena del intermediario en `logs-mitm/server_log.jsonl`, con el paquete falso y el mensaje leído por Eve. Que los números de seguridad no coinciden en esa escena no queda en ningún registro, así que el informe lo atribuye a las pruebas.
+
+**Compactado a tres páginas el 15 de diciembre de 2026**, a pedido de Santiago y con explicaciones más breves. Se conservan las seis secciones, las dos figuras, la tabla y las dos proposiciones, con una sola idea de prueba para ambas. Se quitaron la lista de módulos, la regla del panel, los dos casos de la versión 2 del contrato (y con ellos la cita de Sesame) y las direcciones de las dos especificaciones de Signal; el interlineado pasó de $1.02$ a $1$. Mismas comprobaciones: cero avisos, cada página rasterizada y el censo.
