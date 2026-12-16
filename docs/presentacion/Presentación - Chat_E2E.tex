@@ -74,6 +74,8 @@
 \setbeamercolor{block body}{bg=softgray, fg=black!85}
 \setbeamercolor{block title example}{bg=greenish!90, fg=white}
 \setbeamercolor{block body example}{bg=greenish!8, fg=black!85}
+\setbeamercolor{block title alerted}{bg=accent!92, fg=white}
+\setbeamercolor{block body alerted}{bg=accent!7, fg=black!85}
 \setbeamerfont{frametitle}{series=\bfseries, size=\large}
 % Itemize convention: diamond markers in the accent colour
 \setbeamertemplate{itemize item}{\textcolor{accent}{$\diamond$}}
@@ -241,7 +243,49 @@ Facultad de Ciencias --- Departamento de Matemáticas}
 \end{frame}
 
 % =====================================================================
-% Slide 4: What each piece of X3DH prevents (Daniel)
+% Slide 4: Fingerprints and the man in the middle (Daniel)
+% =====================================================================
+\begin{frame}{Huellas digitales (\emph{Fingerprints}) y resistencia a MitM}
+    \small
+    \begin{columns}[T, onlytextwidth]
+        \begin{column}{0.485\textwidth}
+            \begin{block}{Cálculo de la huella (\emph{Fingerprint})}
+                \vspace{-0.9em}
+                \setlength{\belowdisplayskip}{0.3em}
+                \begin{align*}
+                    H_0 &= \mathrm{Version}_{2\,\mathrm{B}} \concat \mathrm{Key} \concat \texttt{user\_id},\\
+                    H_i &= \text{SHA-512}\left(H_{i - 1} \concat \mathrm{Key}\right), \quad i = 1, \dots, 5200,
+                \end{align*}
+                donde \texttt{user\_id} identifica al usuario (en Signal, su teléfono; aquí, su nombre) y Key es su identidad pública, con sus claves X25519 y Ed25519. La huella son $30$ dígitos de $H_{5200}$.
+            \end{block}
+
+            \vspace{0.3em}
+            \textbf{Entradas que calcula Alice:}
+            \begin{itemize}
+                \item \textbf{Sus 30 dígitos:} su nombre y \texttt{identity.public().to\_bytes()}.
+                \item \textbf{Los 30 dígitos de Bob:} el nombre de Bob y \texttt{peer\_identity().to\_bytes()}, la del paquete recibido.
+            \end{itemize}
+        \end{column}
+        \begin{column}{0.485\textwidth}
+            \begin{alertblock}{Resistencia a \emph{Man-in-the-Middle} (MitM)}
+                Para interceptar y descifrar, Eve debe sustituir la clave pública de Bob ($IK_B$) por la suya ($IK_E$) antes de que llegue a Alice.
+                \begin{itemize}
+                    \item \textbf{Alice} calcula sobre $\left(IK_A, IK_E\right)$.
+                    \item \textbf{Bob} calcula sobre $\left(IK_A, IK_B\right)$ o $\left(IK_E, IK_B\right)$.
+                    \item Las huellas \textbf{difieren} y el ataque se detecta al compararlas.
+                \end{itemize}
+            \end{alertblock}
+
+            \vspace{0.3em}
+            \begin{clave}[colframe=greenish, colback=greenish!8]
+                \textcolor{greenish}{\textbf{Sin sustitución:}} si Eve no introduce $IK_E$, la comunicación permanece protegida por el secreto compartido ($SK$).
+            \end{clave}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% =====================================================================
+% Slide 5: What each piece of X3DH prevents (Daniel)
 % =====================================================================
 \begin{frame}{Qué impide cada pieza de X3DH}
     \begin{columns}[T, onlytextwidth]
@@ -272,7 +316,7 @@ Facultad de Ciencias --- Departamento de Matemáticas}
 \end{frame}
 
 % =====================================================================
-% Slide 5: The symmetric ratchet (Juan)
+% Slide 6: The symmetric ratchet (Juan)
 % =====================================================================
 \begin{frame}{Trinquete simétrico}
     \begin{columns}[T, onlytextwidth]
@@ -322,7 +366,7 @@ Facultad de Ciencias --- Departamento de Matemáticas}
 \end{frame}
 
 % =====================================================================
-% Slide 6: The Diffie-Hellman ratchet (Juan)
+% Slide 7: The Diffie-Hellman ratchet (Juan)
 % =====================================================================
 \begin{frame}{Trinquete de Diffie-Hellman}
     En cada cambio de turno, quien envía genera un par nuevo, y su pública viaja en el encabezado:
@@ -358,7 +402,7 @@ Facultad de Ciencias --- Departamento de Matemáticas}
 \end{frame}
 
 % =====================================================================
-% Slide 7: What Eve reads after the theft (Juan)
+% Slide 8: What Eve reads after the theft (Juan)
 % =====================================================================
 \begin{frame}{Qué lee Eve después del robo}
     Eve roba el estado de Bob después de A6 y repite su recepción sobre todo lo grabado. Lo mismo con una clave fija y con solo el trinquete simétrico:
@@ -386,7 +430,7 @@ Facultad de Ciencias --- Departamento de Matemáticas}
 \end{frame}
 
 % =====================================================================
-% Slide 8: Three computers (Santiago)
+% Slide 9: Three computers (Santiago)
 % =====================================================================
 \begin{frame}{Tres computadores}
     \noindent\makebox[\linewidth][c]{%
@@ -412,7 +456,7 @@ Facultad de Ciencias --- Departamento de Matemáticas}
 \end{frame}
 
 % =====================================================================
-% Slide 9: Implementation (Santiago)
+% Slide 10: Implementation (Santiago)
 % =====================================================================
 \begin{frame}{Implementación}
     \begin{columns}[T, onlytextwidth]
@@ -438,7 +482,7 @@ Facultad de Ciencias --- Departamento de Matemáticas}
 \end{frame}
 
 % =====================================================================
-% Slide 10: The script of the demonstration (Santiago)
+% Slide 11: The script of the demonstration (Santiago)
 % =====================================================================
 \begin{frame}{La demostración}
     \footnotesize
@@ -477,7 +521,7 @@ Facultad de Ciencias --- Departamento de Matemáticas}
 \end{frame}
 
 % =====================================================================
-% Slide 11: Limits (the three)
+% Slide 12: Limits (the three)
 % =====================================================================
 \begin{frame}{Límites}
     \begin{itemize}
