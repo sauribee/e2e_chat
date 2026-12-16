@@ -343,14 +343,22 @@ body {
   overflow: hidden;
 }
 
+/* The first line of a card breaks in two when its lane is narrower than the line, as in
+   a window 1024 px wide; at 1280 px it fits in one. With a gap of 8 px, the second half
+   was 2 px too wide at 1024 px and the state went down to a third row. */
+.card > .card-line:first-child {
+  flex-wrap: wrap;
+  column-gap: 6px;
+}
+
 .msg-id {
   min-width: 2.2em;
   color: var(--muted);
 }
 
-/* No minimum width: in a bubble, the state at the right would be cut. */
+/* The route keeps the width of its text: shrunk, it was drawn under the time. */
 .route {
-  min-width: 0;
+  flex: none;
   font-weight: 600;
 }
 

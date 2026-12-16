@@ -137,7 +137,7 @@ Escucha solo en `127.0.0.1`: nadie más en el hotspot puede abrirlo. Dibuja los 
 | `--replay` | carpeta de un ensayo guardado, que se repite en lugar de los registros en vivo | ninguna |
 | `--speed` | velocidad de la repetición; `2` es el doble | `1` |
 
-La línea de tiempo (panel 1) va siempre a la izquierda. La columna derecha muestra una vista a la vez, que se elige con los botones del pie o con la tecla de su número: `4`, el paquete de Bob y los cuatro Diffie-Hellman de X3DH; `2`, el robo con la comparación (paneles 2 y 5); `3`, las cadenas del doble trinquete. Empieza en el paquete y pasa sola al robo cuando Eve carga el estado robado. En la escena del intermediario, el panel 6 toma la columna entera y los botones se ocultan.
+La línea de tiempo (panel 1) va siempre a la izquierda de la columna derecha. Esa columna muestra una vista a la vez, que se elige con los botones de la barra lateral o con la tecla de su número: `4`, el paquete de Bob y los cuatro Diffie-Hellman de X3DH; `2`, el robo con la comparación (paneles 2 y 5); `3`, las cadenas del doble trinquete. Empieza en el paquete y pasa sola al robo cuando Eve carga el estado robado. En la escena del intermediario, el panel 6 toma la columna entera y los botones se ocultan.
 
 ## La demostración
 
