@@ -72,7 +72,7 @@ git config --global user.email "tu-correo@..."
 git clone https://github.com/sauribee/e2e_chat.git C:\e2e_chat
 ```
 
-Dentro del repositorio, el paquete de Python se llama `e2echat` y los cuatro planes están en la carpeta `Planes/`.
+Dentro del repositorio, el paquete de Python se llama `e2echat` y los cuatro planes están en la carpeta `planes/`.
 
 **4. El entorno de Python.** Desde la carpeta del repositorio:
 

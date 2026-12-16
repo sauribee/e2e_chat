@@ -1,6 +1,6 @@
 # e2e_chat
 
-Chat cifrado de extremo a extremo tipo Signal, en Python, con X3DH y el doble trinquete. Alice y Bob conversan a través de Eve, que es a la vez el servidor de retransmisión y el adversario: guarda todo lo que pasa por ella, roba el estado de Bob a mitad de la conversación e intenta leer con él lo pasado y lo que sigue, y lo muestra en un panel web que se proyecta en la presentación. Es el proyecto final del curso de Criptografía y seguridad. Los planes de implementación están en [`Planes/`](Planes/): el maestro fija el diseño y el contrato entre módulos, y cada integrante tiene el suyo.
+Chat cifrado de extremo a extremo tipo Signal, en Python, con X3DH y el doble trinquete. Alice y Bob conversan a través de Eve, que es a la vez el servidor de retransmisión y el adversario: guarda todo lo que pasa por ella, roba el estado de Bob a mitad de la conversación e intenta leer con él lo pasado y lo que sigue, y lo muestra en un panel web que se proyecta en la presentación. Es el proyecto final del curso de Criptografía y seguridad. Los planes de implementación están en [`planes/`](planes/): el maestro fija el diseño y el contrato entre módulos, y cada integrante tiene el suyo.
 
 ## Instalación
 

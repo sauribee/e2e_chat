@@ -68,7 +68,7 @@ Su estado, comprobado el 5 de diciembre de 2026 (es la tabla de la sección 4.5 
 | PowerShell | `RemoteSigned` para el usuario | `install.ps1` corre con `-ExecutionPolicy Bypass` sin cambiar nada. |
 | Disco | $70.4$ GB libres en `C:` y $907$ GB en `D:` | El repositorio está en `C:\Users\surib\Proyectos\e2e_chat`. |
 
-**El repositorio**: `e2e_chat`, público en GitHub (`https://github.com/sauribee/e2e_chat`), en `C:\Users\surib\Proyectos\e2e_chat`, una ruta sin espacios ni tildes (las rutas con tildes dan problemas en algunas herramientas). Dentro, el paquete de Python se llama `e2echat` y los cuatro planes están en `Planes/`. Los registros, el estado robado y los ensayos viven allí mismo, fuera de Git (`logs/`, `robado/`, `ensayo/`); como el repositorio es público, que no entren en Git es una regla de seguridad.
+**El repositorio**: `e2e_chat`, público en GitHub (`https://github.com/sauribee/e2e_chat`), en `C:\Users\surib\Proyectos\e2e_chat`, una ruta sin espacios ni tildes (las rutas con tildes dan problemas en algunas herramientas). Dentro, el paquete de Python se llama `e2echat` y los cuatro planes están en `planes/`. Los registros, el estado robado y los ensayos viven allí mismo, fuera de Git (`logs/`, `robado/`, `ensayo/`); como el repositorio es público, que no entren en Git es una regla de seguridad.
 
 **Comprobaciones del paso Santiago 1**, en una terminal normal:
 
@@ -86,7 +86,7 @@ Si no hay sesión, `gh auth login` y se sigue el asistente con el navegador.
 
 ## 3. El repositorio y su esqueleto
 
-**Es el paso Santiago 1**, antes que nada, porque los otros dos lo esperan. El repositorio ya existe: `e2e_chat`, público, con el remoto `https://github.com/sauribee/e2e_chat.git`, la rama `main` y los cuatro planes en `Planes/`.
+**Es el paso Santiago 1**, antes que nada, porque los otros dos lo esperan. El repositorio ya existe: `e2e_chat`, público, con el remoto `https://github.com/sauribee/e2e_chat.git`, la rama `main` y los cuatro planes en `planes/`.
 
 **1. Las carpetas:**
 
@@ -139,10 +139,10 @@ select = ["E", "F", "I", "B", "UP"]
 
 [tool.ruff.format]
 # The Python blocks inside the plans are written by hand; ruff must not rewrite them.
-exclude = ["Planes/**"]
+exclude = ["planes/**"]
 ```
 
-`pythonpath = ["."]` deja importar `e2echat` en las pruebas sin instalar el paquete, y `asyncio_mode = "auto"` corre las pruebas `async def` de Juan sin decorador. `ruff format` 0.17 formatea también los bloques de Python dentro de los `.md`: la exclusión de `Planes/` evita que reescriba los planes, y `force-exclude` la aplica también cuando un editor le pasa el archivo por su nombre.
+`pythonpath = ["."]` deja importar `e2echat` en las pruebas sin instalar el paquete, y `asyncio_mode = "auto"` corre las pruebas `async def` de Juan sin decorador. `ruff format` 0.17 formatea también los bloques de Python dentro de los `.md`: la exclusión de `planes/` evita que reescriba los planes, y `force-exclude` la aplica también cuando un editor le pasa el archivo por su nombre.
 
 **4. `.gitignore`**:
 
@@ -198,7 +198,7 @@ exit $LASTEXITCODE
 
 En Windows PowerShell 5.1 un programa externo que falla no detiene el script aunque `$ErrorActionPreference` sea `Stop`; por eso cada paso mira `$LASTEXITCODE`.
 
-**6. Un README provisional.** Los cuatro planes ya están en `Planes/`. El `README.md` que hay, de una sola línea, se reemplaza por uno de pocas líneas: qué es el proyecto, `install.ps1` y un enlace a `Planes/`. El README completo es del paso Santiago 17 (sección 15).
+**6. Un README provisional.** Los cuatro planes ya están en `planes/`. El `README.md` que hay, de una sola línea, se reemplaza por uno de pocas líneas: qué es el proyecto, `install.ps1` y un enlace a `planes/`. El README completo es del paso Santiago 17 (sección 15).
 
 **7. Probar, subir e invitar:**
 
@@ -677,7 +677,7 @@ y se lleva también en la memoria USB.
 
 Se completa en el paso Santiago 17 (lista de verificación de la sección 13 del maestro):
 
-1. Qué es el proyecto, en un párrafo, con enlace a `Planes/`.
+1. Qué es el proyecto, en un párrafo, con enlace a `planes/`.
 2. Instalación con `install.ps1`, y su equivalente en macOS y Linux.
 3. La red: hotspot, perfil privado, regla del cortafuegos, dirección y `Test-NetConnection`.
 4. Cómo se arranca cada parte: Eve, los clientes, el atacante y el panel, con sus opciones.
@@ -812,7 +812,7 @@ Bob se conecta con `--state-dir state-mitm`, después Alice; Alice hace `/chat b
 
 ## 20. Lista de verificación
 
-- [ ] Repositorio `e2e_chat`, público, con Daniel y Juan como colaboradores, y los cuatro planes en `Planes/`.
+- [ ] Repositorio `e2e_chat`, público, con Daniel y Juan como colaboradores, y los cuatro planes en `planes/`.
 - [ ] `install.ps1` deja listo un computador limpio, y `websockets` 17 quedó comprobado con `echo_check.py`.
 - [ ] Eve: una preclave de un solo uso por paquete, entrega «al menos una vez», `--drop` que registra antes de perder, `--shuffle` y `--evil swap-bundle`.
 - [ ] Clientes: guardado atómico, reglas R1 a R3, nuevo registro tras reiniciar Eve, aviso de clave saltada y `/safety`.

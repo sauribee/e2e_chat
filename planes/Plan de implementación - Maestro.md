@@ -11,7 +11,7 @@ Escrito el 3 de diciembre de 2026, reorganizado el 5 de diciembre para el montaj
 
 Las remisiones a las notas del curso usan la numeración del PDF de `Notas\Criptografía y seguridad.tex` a esa fecha. Todo lo que este plan da por comprobado se ejecutó en este equipo con Python 3.12.10 y la biblioteca `cryptography` 50.0.2: los vectores de prueba de los RFC, la forma de la API, el algoritmo de los números de seguridad contra el vector de libsignal y la tabla de resultados esperados del atacante.
 
-**Este es el plan maestro.** Fija el diseño, el contrato entre módulos (sección 5) y el orden de trabajo común (sección 9). Cada integrante tiene además un plan propio, en esta misma carpeta (`Planes/` del repositorio), con sus archivos, sus funciones, sus pruebas y sus pasos en orden:
+**Este es el plan maestro.** Fija el diseño, el contrato entre módulos (sección 5) y el orden de trabajo común (sección 9). Cada integrante tiene además un plan propio, en esta misma carpeta (`planes/` del repositorio), con sus archivos, sus funciones, sus pruebas y sus pasos en orden:
 
 | Integrante | Personaje en la demostración | Le corresponde | Su plan |
 |---|---|---|---|
@@ -224,7 +224,7 @@ Es el de Santiago. Su estado se comprobó el 5 de diciembre de 2026, y de ahí s
 | PowerShell | Política `RemoteSigned` para el usuario | `install.ps1` corre sin cambiarla. |
 | Disco | Espacio de sobra en `C:` y en `D:` | El repositorio está en `C:\Users\surib\Proyectos\e2e_chat`. |
 
-El repositorio está en `C:\Users\surib\Proyectos\e2e_chat`, una ruta sin espacios ni tildes, y los cuatro planes viven en su carpeta `Planes/`. En ese computador viven además, fuera de Git, los registros (`logs/`), el estado robado (`robado/`) y los registros del mejor ensayo (`ensayo/`).
+El repositorio está en `C:\Users\surib\Proyectos\e2e_chat`, una ruta sin espacios ni tildes, y los cuatro planes viven en su carpeta `planes/`. En ese computador viven además, fuera de Git, los registros (`logs/`), el estado robado (`robado/`) y los registros del mejor ensayo (`ensayo/`).
 
 ### 4.6 Capas
 
@@ -244,7 +244,7 @@ e2e_chat/                     # C:\Users\surib\Proyectos\e2e_chat on Eve's compu
   requirements.txt            # pinned dependencies (Santiago)
   pyproject.toml              # ruff and pytest settings (Santiago)
   .gitignore                  # .venv, state, logs and captures stay out (Santiago)
-  Planes/                     # the four implementation plans, this one included
+  planes/                     # the four implementation plans, this one included
   e2echat/
     __init__.py
     errors.py                 # shared exceptions (contract session, committed by Daniel)

@@ -20,4 +20,4 @@ select = ["E", "F", "I", "B", "UP"]
 
 [tool.ruff.format]
 # The Python blocks inside the plans are written by hand; ruff must not rewrite them.
-exclude = ["Planes/**"]
+exclude = ["planes/**"]
