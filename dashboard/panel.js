@@ -260,9 +260,9 @@ function markAttempt(entry, event) {
   if (entry.readable && typeof event.plaintext === "string") {
     line.append(span("read", `«${event.plaintext}»`));
   } else if (!entry.readable && text !== null) {
-    const tag = span("label", "guion");
-    tag.title = "guion, no lo conoce Eve";
-    line.append(tag, span("script-text", `«${text}»`));
+    const plain = span("script-text", `«${text}»`);
+    plain.title = "guion, no lo conoce Eve";
+    line.append(plain);
   }
   entry.element.append(line);
 }
